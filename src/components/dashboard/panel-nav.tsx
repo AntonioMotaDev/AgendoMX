@@ -2,7 +2,7 @@
 
 import { CalendarDays, Clock, Scissors, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePendingNav } from "@/components/dashboard/use-pending-nav";
 import { BusinessAvatar } from "@/components/dashboard/business-avatar";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { Isotipo } from "@/components/ui/logo";
@@ -28,7 +28,7 @@ interface Props {
  * tablets held upright, and a sidebar with names from 1024px (iPad on its side, computers).
  */
 export function PanelNav({ business, publicHost }: Props) {
-  const pathname = usePathname();
+  const { effectivePath: pathname, onNavigate } = usePendingNav();
   // "Mañana", "Semana" and "Nueva cita" belong to the agenda, so they keep "Hoy" lit.
   const isActive = (item: (typeof ITEMS)[number]) =>
     item.exact ? pathname === item.href || pathname.startsWith("/app/manana") || pathname.startsWith("/app/semana") || pathname.startsWith("/app/citas") : pathname.startsWith(item.href);
@@ -56,9 +56,10 @@ export function PanelNav({ business, publicHost }: Props) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                onClick={onNavigate(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold",
+                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-[transform,background-color,color] duration-100 active:scale-[0.96]",
                   "sm:min-h-16 sm:rounded-2xl",
                   "lg:min-h-[46px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-sm",
                   active ? "text-ink sm:bg-pa-soft" : "text-ink-muted hover:text-ink",
