@@ -18,16 +18,18 @@ export interface BookingEmailProps {
   url: string;
   note?: string;
   hero: Extract<EmailHero, "confirmed" | "pending" | "cancelled" | "reminder">;
+  /** Link to the privacy notice (only while the legal pages are published). */
+  privacyUrl?: string;
 }
 
 const labelStyle = { display: "block", fontSize: 11, lineHeight: "16px", letterSpacing: "0.08em", textTransform: "uppercase", color: emailColors.muted, fontWeight: 600 } as const;
 
 /** Transactional email about one appointment: highlighted date, detail rows and a single call to action. */
-export function BookingEmail({ preview, greeting, body, details, cta, url, note, hero }: BookingEmailProps) {
+export function BookingEmail({ preview, greeting, body, details, cta, url, note, hero, privacyUrl }: BookingEmailProps) {
   const lead = details.find((d) => d.emphasis);
   const rest = details.filter((d) => d !== lead);
   return (
-    <EmailLayout preview={preview} hero={hero}>
+    <EmailLayout preview={preview} hero={hero} privacyUrl={privacyUrl}>
       <EmailIntro greeting={greeting} body={body} />
       {lead ? (
         <Section className="em-inset" style={{ margin: "0 0 12px", padding: "14px 18px", backgroundColor: emailColors.paper, borderLeft: `4px solid ${emailColors.brand}`, borderRadius: 10 }}>

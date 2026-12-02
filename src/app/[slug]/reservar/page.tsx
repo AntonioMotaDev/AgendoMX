@@ -5,11 +5,12 @@ import { ThemeScope } from "@/components/public/theme-scope";
 import { getDb } from "@/db";
 import { copy } from "@/lib/copy";
 import { optionalEnv } from "@/lib/env";
-import { legalPublished } from "@/lib/legal";
+import { legalPublished, legalSwitches } from "@/lib/legal";
 import { fillClientNotice, LEGAL_TEXTS } from "@/lib/legal-content";
 import { turnstileMode } from "@/lib/turnstile";
 import { turnstileConfig } from "@/lib/turnstile-config";
 import { getPublicBusinessBySlug, listPublicServices } from "@/server/queries/public";
+import { publicBookingRequirements } from "@/server/services/booking";
 
 export const metadata: Metadata = { title: copy.public.booking.title, robots: { index: false } };
 
@@ -19,6 +20,10 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const db = await getDb();
   const found = await getPublicBusinessBySlug(db, slug);
   if (!found) notFound();
+  const published = legalPublished();
+  // The client notice names the business as controller: without its address and contact it cannot take online bookings.
+  const requirements = publicBookingRequirements(legalSwitches(), found.business);
+  if (requirements.closed) redirect(`/${found.business.slug}`);
   const services = await listPublicServices(db, found.businessId);
   if (services.length === 0) redirect(`/${found.business.slug}`);
 
@@ -39,7 +44,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         preselectedServiceId={preselected}
         manualConfirmation={found.business.confirmationMode === "manual"}
         turnstileSiteKey={siteKey}
-        privacyNotice={legalPublished() ? fillClientNotice(LEGAL_TEXTS.privacyClientsShort, found.business) : null}
+        privacyNotice={published ? fillClientNotice(LEGAL_TEXTS.privacyClientsShort, found.business) : null}
+        healthConsentNotice={requirements.needsHealthConsent ? fillClientNotice(LEGAL_TEXTS.privacyClientsHealthConsent, found.business) : null}
       />
     </ThemeScope>
   );

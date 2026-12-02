@@ -3,15 +3,22 @@ import { PanelBanner } from "@/components/dashboard/panel-banner";
 import { PanelNav } from "@/components/dashboard/panel-nav";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { Alert } from "@/components/ui/alert";
+import { copy } from "@/lib/copy";
 import { appUrl } from "@/lib/env";
+import { legalSwitches } from "@/lib/legal";
 import { getCurrentBusiness } from "@/lib/session";
 import { themeOrDefault } from "@/lib/themes";
+import { publicBookingRequirements } from "@/server/services/booking";
+import Link from "next/link";
 
 /** Every panel screen needs a finished onboarding; until then the owner is sent to finish it. */
 export default async function PanelLayout({ children }: LayoutProps<"/app">) {
   const business = await getCurrentBusiness();
   if (!business || !business.onboardingCompletedAt) redirect("/app/onboarding");
   const theme = themeOrDefault(business.theme);
+  // While the legal texts are published, a business needs its address and a contact to take online bookings.
+  const { missing, healthUnavailable } = publicBookingRequirements(legalSwitches(), business);
   return (
     // `data-theme-biz` + `data-panel-theme`: only the accent (--pa) and the banner follow the business theme (globals.css).
     <div data-theme-biz={theme} data-panel-theme="" className="flex min-h-dvh flex-1 flex-col sm:flex-row">
@@ -21,6 +28,20 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
         <InstallPrompt />
         {/* Room at the bottom for the fixed bar on phones. */}
         <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-5 sm:px-7 sm:pb-10 sm:pt-7 lg:px-9">
+          {healthUnavailable ? (
+            <Alert tone="info">
+              <p className="font-semibold">{copy.panel.legal.healthClosed.title}</p>
+              <p className="mt-1">{copy.panel.legal.healthClosed.body}</p>
+            </Alert>
+          ) : missing.length > 0 ? (
+            <Alert tone="info">
+              <p className="font-semibold">{copy.panel.legal.missing.title}</p>
+              <p className="mt-1">{copy.panel.legal.missing.body(missing)}</p>
+              <Link href="/app/perfil/informacion" className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-ink underline underline-offset-2">
+                {copy.panel.legal.missing.cta}
+              </Link>
+            </Alert>
+          ) : null}
           <PanelBanner business={{ name: business.name, logoUrl: business.logoUrl, coverUrl: business.coverUrl, theme }} />
           {children}
         </div>

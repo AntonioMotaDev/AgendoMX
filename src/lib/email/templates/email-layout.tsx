@@ -1,4 +1,4 @@
-import { Body, Column, Container, Head, Hr, Html, Img, Preview, Row, Section, Text } from "@react-email/components";
+import { Body, Column, Container, Head, Hr, Html, Img, Link, Preview, Row, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 import { copy } from "@/lib/copy";
 import { appUrl } from "@/lib/env";
@@ -41,11 +41,13 @@ const assetUrl = (file: string) => `${appUrl()}/brand/email/${file}`;
 export interface EmailLayoutProps {
   preview: string;
   hero: EmailHero;
+  /** Link to the privacy notice (only while the legal pages are published). */
+  privacyUrl?: string;
   children: ReactNode;
 }
 
 /** Shared frame for every transactional email: isotipo header, illustration, content, soft signature. */
-export function EmailLayout({ preview, hero, children }: EmailLayoutProps) {
+export function EmailLayout({ preview, hero, privacyUrl, children }: EmailLayoutProps) {
   const e = copy.email;
   return (
     <Html lang="es-MX">
@@ -97,6 +99,13 @@ export function EmailLayout({ preview, hero, children }: EmailLayoutProps) {
               {e.tagline}
             </Text>
             <Text style={{ margin: 0, fontSize: 11, lineHeight: "16px", color: emailColors.soft }}>{e.credit}</Text>
+            {privacyUrl ? (
+              <Text style={{ margin: "4px 0 0", fontSize: 11, lineHeight: "16px", color: emailColors.soft }}>
+                <Link href={privacyUrl} style={{ color: emailColors.soft, textDecoration: "underline" }}>
+                  {e.privacyNotice}
+                </Link>
+              </Text>
+            ) : null}
           </Section>
         </Container>
       </Body>

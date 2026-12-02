@@ -86,7 +86,21 @@ export function QuickActions({ business }: { business: PublicBusiness }) {
   );
 }
 
-export function ServicesPanel({ slug, services }: { slug: string; services: PublicService[] }) {
+const ROW = "grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5";
+
+/** A booking link when `href` is given, a plain row otherwise. */
+function Row({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
+  return href ? (
+    <Link href={href} className={`${className} hover:bg-th-soft`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+/** `bookable=false` lists the services without links to the booking flow (the business cannot take online bookings yet). */
+export function ServicesPanel({ slug, services, bookable = true }: { slug: string; services: PublicService[]; bookable?: boolean }) {
   if (services.length === 0) {
     return <p className="rounded-2xl border border-th-line bg-th-surface p-4 text-sm text-th-muted">{t.noServices}</p>;
   }
@@ -94,7 +108,7 @@ export function ServicesPanel({ slug, services }: { slug: string; services: Publ
     <ul className="overflow-hidden rounded-[20px] border border-th-line bg-th-surface">
       {services.map((s, i) => (
         <li key={s.id} className={cn(i > 0 && "border-t border-th-line")}>
-          <Link href={`/${slug}/reservar?servicio=${s.id}`} className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 hover:bg-th-soft">
+          <Row className={ROW} {...(bookable ? { href: `/${slug}/reservar?servicio=${s.id}` } : {})}>
             <span className="min-w-0">
               <span className="block text-base font-bold text-th-text">{s.name}</span>
               <span className="mt-0.5 flex items-start gap-1.5 text-[13px] text-th-muted">
@@ -111,7 +125,7 @@ export function ServicesPanel({ slug, services }: { slug: string; services: Publ
                 {formatMxnShort(s.priceCents)}
               </span>
             ) : null}
-          </Link>
+          </Row>
         </li>
       ))}
     </ul>

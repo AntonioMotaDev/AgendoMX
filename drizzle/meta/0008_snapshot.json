@@ -1,5 +1,5 @@
 {
-  "id": "8bab5623-7d24-48c5-bba3-901f767460dc",
+  "id": "658014fb-0f5c-45a4-b4c1-b561f0ea516d",
   "prevId": "71df9768-b696-4507-8bcb-40cface587dd",
   "version": "7",
   "dialect": "postgresql",
@@ -529,14 +529,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'America/Mexico_City'"
-        },
-        "theme": {
-          "name": "theme",
-          "type": "business_theme",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'studio'"
         },
         "is_listed": {
           "name": "is_listed",
@@ -1414,6 +1406,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "privacy_notice_version": {
+          "name": "privacy_notice_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "health_consent_at": {
+          "name": "health_consent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cancelled_by": {
           "name": "cancelled_by",
           "type": "cancelled_by",
@@ -1584,6 +1588,10 @@
         "appointments_token_len": {
           "name": "appointments_token_len",
           "value": "char_length(\"appointments\".\"public_token\") >= 32"
+        },
+        "appointments_consent_has_notice": {
+          "name": "appointments_consent_has_notice",
+          "value": "\"appointments\".\"health_consent_at\" IS NULL OR \"appointments\".\"privacy_notice_version\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -1707,18 +1715,6 @@
       "values": [
         "free",
         "pro"
-      ]
-    },
-    "public.business_theme": {
-      "name": "business_theme",
-      "schema": "public",
-      "values": [
-        "studio",
-        "noir",
-        "bloom",
-        "earth",
-        "coast",
-        "signal"
       ]
     },
     "public.cancelled_by": {
