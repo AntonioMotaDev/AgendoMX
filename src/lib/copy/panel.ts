@@ -1,5 +1,6 @@
 // Owner panel copy (es-MX, "tú"). Tone: docs/BRAND.md §3.
 export const panelCopy = {
+  loading: "Cargando…",
   nav: {
     label: "Navegación principal",
     today: "Hoy",

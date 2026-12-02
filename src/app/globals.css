@@ -134,3 +134,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ill-anim *, .ill-anim { animation: none !important; }
 }
+
+/* Taps respond at once: no double-tap-zoom delay on controls. */
+a, button, summary, [role="button"], label, select { touch-action: manipulation; }

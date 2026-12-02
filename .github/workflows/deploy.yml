@@ -1,8 +1,12 @@
 name: Deploy
 
-# Manual deploy to Cloudflare Workers. Database migrations are NOT run here:
+# Deploy to Cloudflare Workers. Database migrations are NOT run here:
 # apply them to the matching Neon branch first (staging before production).
+#  - Every push to main deploys STAGING automatically.
+#  - Production is only deployed by hand: Actions -> Deploy -> Run workflow -> production.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
@@ -15,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: deploy-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +45,8 @@ jobs:
           pnpm test
 
       - name: Deploy staging
-        if: inputs.environment == 'staging'
+        # A push has no inputs, so anything that is not an explicit 'production' run is staging.
+        if: inputs.environment != 'production'
         run: pnpm deploy:staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
