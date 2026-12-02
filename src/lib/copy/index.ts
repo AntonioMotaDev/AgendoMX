@@ -121,6 +121,7 @@ export const copy = {
     signatureName: "el equipo de AgendoMX",
     tagline: "Tu negocio. Tu tiempo. En orden.",
     credit: "Diseñado y desarrollado por FORMA/01",
+    privacyNotice: "Aviso de privacidad",
   },
   pwa: {
     name: "AgendoMX",

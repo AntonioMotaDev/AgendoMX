@@ -8,9 +8,10 @@ import { getDb } from "@/db";
 import { categoryLabel } from "@/lib/categories";
 import { copy } from "@/lib/copy";
 import { appUrl } from "@/lib/env";
-import { legalPublished } from "@/lib/legal";
+import { legalPublished, legalSwitches } from "@/lib/legal";
 import { toLocalDate, weekdayOf } from "@/lib/time";
 import { getPublicBusinessBySlug, getPublicHours, listPublicServices } from "@/server/queries/public";
+import { publicBookingRequirements } from "@/server/services/booking";
 
 const t = copy.public.profile;
 
@@ -50,7 +51,9 @@ export default async function PublicProfilePage({ params }: PageProps<"/[slug]">
   const business = await load(slug);
   if (!business) notFound();
 
-  const canBook = business.services.length > 0;
+  // While the legal texts are published, a business without address and contact cannot take online bookings.
+  const identityMissing = publicBookingRequirements(legalSwitches(), business).closed;
+  const canBook = business.services.length > 0 && !identityMissing;
   const todayWeekday = weekdayOf(toLocalDate(new Date(), business.timezone));
 
   return (
@@ -60,10 +63,11 @@ export default async function PublicProfilePage({ params }: PageProps<"/[slug]">
         <div className="grid gap-6 px-4 sm:px-[22px] lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-x-10 lg:px-6">
           <div className="flex min-w-0 flex-col gap-4">
             <ProfileIdentity business={business} />
+            {identityMissing ? <p className="rounded-2xl border border-th-line bg-th-surface px-4 py-3 text-sm text-th-text">{t.bookingClosed}</p> : null}
             <QuickActions business={business} />
             <ProfileTabs
               labels={{ group: t.tabsLabel, services: t.tabServices, info: t.tabInfo }}
-              services={<ServicesPanel slug={business.slug} services={business.services} />}
+              services={<ServicesPanel slug={business.slug} services={business.services} bookable={!identityMissing} />}
               info={<InfoPanel business={business} hours={business.hours} todayWeekday={todayWeekday} />}
             />
           </div>

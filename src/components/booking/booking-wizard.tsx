@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { InlineMarkdown } from "@/components/legal/legal-document";
 import { Notice } from "@/components/public/notice";
-import { ThemedField } from "@/components/public/themed-field";
+import { ThemedCheckboxField, ThemedField } from "@/components/public/themed-field";
 import { copy } from "@/lib/copy";
 import { displayLocalDate } from "@/lib/dates";
 import { formatMxnShort } from "@/lib/money";
@@ -39,6 +39,8 @@ interface Props {
   turnstileSiteKey: string | null;
   /** Short privacy notice (markdown, already naming the business as controller); null while the legal texts are not published. */
   privacyNotice?: string | null;
+  /** Express-authorization text (markdown) for health categories; null when no box is needed. */
+  healthConsentNotice?: string | null;
 }
 
 type Step = "service" | "when" | "details";
@@ -50,7 +52,7 @@ const priceOf = (s: WizardService) => (s.priceCents === null ? null : `${s.price
 const primaryButton =
   "flex min-h-[52px] w-full items-center justify-center whitespace-nowrap rounded-[14px] bg-th-primary px-6 text-base font-bold text-th-onp transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100";
 
-export function BookingWizard({ slug, businessName, businessPlace, services, preselectedServiceId, manualConfirmation, turnstileSiteKey, privacyNotice = null }: Props) {
+export function BookingWizard({ slug, businessName, businessPlace, services, preselectedServiceId, manualConfirmation, turnstileSiteKey, privacyNotice = null, healthConsentNotice = null }: Props) {
   const router = useRouter();
   const formId = useId();
   const initialService = services.find((s) => s.id === preselectedServiceId) ?? (services.length === 1 ? services[0]! : null);
@@ -68,6 +70,7 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
+  const [healthConsent, setHealthConsent] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -139,7 +142,7 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
 
   const slotsOfDate = days?.find((d) => d.date === date)?.slots ?? [];
   const selectedSlot = slotsOfDate.find((s) => s.start === start) ?? null;
-  const canSubmit = !submitting && start !== null && (!needsToken || token !== null);
+  const canSubmit = !submitting && start !== null && (!needsToken || token !== null) && (!healthConsentNotice || healthConsent);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -155,6 +158,7 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
       phone,
       email,
       website,
+      healthConsent: healthConsentNotice ? healthConsent : null,
       turnstileToken: token,
     });
     if (result.ok) {
@@ -170,7 +174,7 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
       setFormError(message);
       setStep("when");
       reloadSlots(serviceId, true);
-    } else if (field && ["name", "phone", "email"].includes(field)) {
+    } else if (field && ["name", "phone", "email", "healthConsent"].includes(field)) {
       setFieldErrors({ [field]: message });
     } else {
       setFormError(message);
@@ -347,6 +351,15 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
 
           {step === "details" && service && selectedSlot && date ? (
             <form id={`${formId}-details`} onSubmit={submit} noValidate className="flex flex-col gap-4">
+              {/* The notice is shown before any data is asked for, not tucked under the button. */}
+              {privacyNotice ? (
+                <section aria-label={t.privacyTitle} className="rounded-2xl border border-th-line bg-th-surface p-3.5 text-sm leading-relaxed text-th-text">
+                  <h2 className="mb-1 font-bold">{t.privacyTitle}</h2>
+                  <p>
+                    <InlineMarkdown text={privacyNotice} />
+                  </p>
+                </section>
+              ) : null}
               {manualConfirmation ? <Notice tone="info">{t.manualNotice}</Notice> : null}
               {formError ? <Notice tone="error">{formError}</Notice> : null}
               <ThemedField
@@ -404,10 +417,14 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
                   ) : null}
                 </>
               ) : null}
-              {privacyNotice ? (
-                <p className="text-xs leading-relaxed text-th-muted">
-                  <InlineMarkdown text={privacyNotice} />
-                </p>
+              {healthConsentNotice ? (
+                <ThemedCheckboxField
+                  name="healthConsent"
+                  checked={healthConsent}
+                  onChange={(e) => setHealthConsent(e.target.checked)}
+                  error={fieldErrors.healthConsent}
+                  label={<InlineMarkdown text={healthConsentNotice} />}
+                />
               ) : null}
             </form>
           ) : null}
