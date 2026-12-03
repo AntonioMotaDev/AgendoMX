@@ -1,26 +1,50 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookBar, BookingCard, InfoPanel, ProfileCover, ProfileIdentity, QuickActions, ServicesPanel } from "@/components/public/profile-sections";
+import { BookBar, BookingCard, InfoPanel, KeyFacts, ProfileCover, ProfileIdentity, QuickActions, ServicesPanel, type OpenLine } from "@/components/public/profile-sections";
 import { ProfileTabs } from "@/components/public/profile-tabs";
 import { ThemeScope } from "@/components/public/theme-scope";
 import { getDb } from "@/db";
 import { categoryLabel } from "@/lib/categories";
 import { copy } from "@/lib/copy";
+import { formatInstantTime, formatRelativeInstant } from "@/lib/dates";
 import { appUrl } from "@/lib/env";
 import { legalPublished, legalSwitches } from "@/lib/legal";
 import { toLocalDate, weekdayOf } from "@/lib/time";
-import { getPublicBusinessBySlug, getPublicHours, listPublicServices } from "@/server/queries/public";
+import { getPublicBusinessBySlug, getPublicHours, listPublicServices, loadProfileTimes, type ProfileTimes } from "@/server/queries/public";
 import { publicBookingRequirements } from "@/server/services/booking";
 
 const t = copy.public.profile;
 
-async function load(slug: string) {
+async function load(slug: string, withTimes = false) {
   const db = await getDb();
   const found = await getPublicBusinessBySlug(db, slug);
   if (!found) return null;
-  const [services, hours] = await Promise.all([listPublicServices(db, found.businessId), getPublicHours(db, found.businessId)]);
-  return { ...found.business, services, hours };
+  const b = found.business;
+  const [services, hours, times] = await Promise.all([
+    listPublicServices(db, found.businessId),
+    getPublicHours(db, found.businessId),
+    withTimes ? loadProfileTimes(db, { id: found.businessId, timezone: b.timezone, bookingWindowDays: b.bookingWindowDays, leadTimeMin: found.leadTimeMin }, new Date()) : null,
+  ]);
+  return { ...b, services, hours, times };
+}
+
+/** Server-side labels: dates never travel to the browser, only the text people read. */
+function timeLabels(times: ProfileTimes | null, timezone: string, now: Date) {
+  if (!times) return { next: null, nextByService: {}, openLine: null };
+  const rel = (d: Date) => formatRelativeInstant(d, now, timezone);
+  const nextByService: Record<string, string | null> = {};
+  for (const [id, start] of times.nextByService) nextByService[id] = start ? rel(start) : null;
+  const status = times.status;
+  const openLine: OpenLine =
+    status.state === "open"
+      ? {
+          open: true,
+          // Closing today reads "cierra 6:00 p.m."; a shift past midnight names the day.
+          detail: t.closesAt(rel(status.closesAt).startsWith("hoy ") ? formatInstantTime(status.closesAt, timezone) : rel(status.closesAt)),
+        }
+      : { open: false, detail: status.opensAt ? t.opensAt(rel(status.opensAt)) : null };
+  return { next: times.next ? rel(times.next) : null, nextByService, openLine };
 }
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
@@ -48,13 +72,19 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
 
 export default async function PublicProfilePage({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
-  const business = await load(slug);
+  const business = await load(slug, true);
   if (!business) notFound();
 
   // While the legal texts are published, a business without address and contact cannot take online bookings.
   const identityMissing = publicBookingRequirements(legalSwitches(), business).closed;
   const canBook = business.services.length > 0 && !identityMissing;
-  const todayWeekday = weekdayOf(toLocalDate(new Date(), business.timezone));
+  const now = new Date();
+  const todayWeekday = weekdayOf(toLocalDate(now, business.timezone));
+  const hasHours = business.hours.some((d) => d.ranges.length > 0);
+  const all = timeLabels(business.times, business.timezone, now);
+  // Next-slot hints only where booking is possible; the open/closed line whenever there are hours.
+  const labels = canBook ? all : { next: null, nextByService: {} };
+  const openLine = hasHours ? all.openLine : null;
 
   return (
     <ThemeScope theme={business.theme}>
@@ -64,16 +94,17 @@ export default async function PublicProfilePage({ params }: PageProps<"/[slug]">
           <div className="flex min-w-0 flex-col gap-4">
             <ProfileIdentity business={business} />
             {identityMissing ? <p className="rounded-2xl border border-th-line bg-th-surface px-4 py-3 text-sm text-th-text">{t.bookingClosed}</p> : null}
+            <KeyFacts business={business} openLine={openLine} showCancellation={canBook} />
             <QuickActions business={business} />
             <ProfileTabs
               labels={{ group: t.tabsLabel, services: t.tabServices, info: t.tabInfo }}
-              services={<ServicesPanel slug={business.slug} services={business.services} bookable={!identityMissing} />}
+              services={<ServicesPanel slug={business.slug} services={business.services} bookable={!identityMissing} nextLabels={labels.nextByService} />}
               info={<InfoPanel business={business} hours={business.hours} todayWeekday={todayWeekday} />}
             />
           </div>
           {canBook ? (
             <aside className="hidden lg:mt-5 lg:block">
-              <BookingCard slug={business.slug} cancellationMinHours={business.cancellationMinHours} city={business.city} />
+              <BookingCard slug={business.slug} cancellationMinHours={business.cancellationMinHours} city={business.city} next={labels.next} />
             </aside>
           ) : null}
         </div>
@@ -86,7 +117,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[slug]">
           {t.powered}
         </footer>
       </main>
-      {canBook ? <BookBar slug={business.slug} /> : null}
+      {canBook ? <BookBar slug={business.slug} next={labels.next} /> : null}
     </ThemeScope>
   );
 }

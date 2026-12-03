@@ -5,6 +5,7 @@ import { themeOrDefault, type BusinessTheme } from "@/lib/themes";
 import { addDays, toLocalDate } from "@/lib/time";
 import { isPublicToken } from "@/server/services/booking";
 import type { AvailabilityException, AvailabilityRule, BusyInterval } from "@/server/services/availability";
+import { earliest, nextSlotByService, openStatus, type OpenStatus } from "@/server/services/profile-status";
 import { getPrimaryStaff, getScheduleRules, type Reader } from "./business";
 
 /**
@@ -80,7 +81,7 @@ export async function listPublicServices(db: Reader, businessId: string): Promis
  * A business is public once its onboarding is finished. Returns the DTO plus the
  * internal id (kept apart so it cannot leak by serializing the DTO into a page).
  */
-export async function getPublicBusinessBySlug(db: Reader, slug: string): Promise<{ businessId: string; business: PublicBusiness } | null> {
+export async function getPublicBusinessBySlug(db: Reader, slug: string): Promise<{ businessId: string; leadTimeMin: number; business: PublicBusiness } | null> {
   if (!SLUG_RE.test(slug)) return null;
   const [row] = await db
     .select()
@@ -90,6 +91,7 @@ export async function getPublicBusinessBySlug(db: Reader, slug: string): Promise
   if (!row) return null;
   return {
     businessId: row.id,
+    leadTimeMin: row.bookingLeadTimeMin,
     business: {
       slug: row.slug,
       name: row.name,
@@ -236,6 +238,8 @@ export interface ClientAppointment {
     theme: BusinessTheme;
     address: string | null;
     city: string | null;
+    state: string | null;
+    mapsUrl: string | null;
     phone: string | null;
     whatsapp: string | null;
     cancellationMinHours: number;
@@ -276,10 +280,49 @@ export async function getAppointmentByToken(db: Reader, token: unknown): Promise
       theme: themeOrDefault(b.theme),
       address: b.address,
       city: b.city,
+      state: b.state,
+      mapsUrl: b.mapsUrl,
       phone: b.phone,
       whatsapp: b.whatsapp,
       cancellationMinHours: b.cancellationMinHours,
       cancellationPolicyText: b.cancellationPolicyText,
     },
   };
+}
+
+export interface ProfileTimes {
+  /** First bookable start per service id (null: nothing within the next days). */
+  nextByService: Map<string, Date | null>;
+  /** Soonest of them: the profile's "Próximo horario". */
+  next: Date | null;
+  status: OpenStatus;
+}
+
+/**
+ * The profile's time hints, from the same inputs the booking wizard uses. Server-only:
+ * callers turn the dates into labels before anything reaches the browser.
+ */
+export async function loadProfileTimes(
+  db: Reader,
+  business: { id: string; timezone: string; bookingWindowDays: number; leadTimeMin: number },
+  now: Date,
+): Promise<ProfileTimes> {
+  const [context, rows] = await Promise.all([
+    loadAvailabilityContext(db, business, now),
+    db
+      .select({ id: services.id, durationMin: services.durationMin, bufferAfterMin: services.bufferAfterMin })
+      .from(services)
+      .where(and(eq(services.businessId, business.id), eq(services.isActive, true), eq(services.isBookableOnline, true))),
+  ]);
+  if (!context) return { nextByService: new Map(), next: null, status: { state: "closed", opensAt: null } };
+  const schedule = {
+    timezone: business.timezone,
+    rules: context.rules,
+    exceptions: context.exceptions,
+    busy: context.busy,
+    leadTimeMin: business.leadTimeMin,
+    windowDays: business.bookingWindowDays,
+  };
+  const nextByService = nextSlotByService(schedule, rows, now);
+  return { nextByService, next: earliest(nextByService.values()), status: openStatus(schedule, now) };
 }

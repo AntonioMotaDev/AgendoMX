@@ -21,7 +21,58 @@ test.describe("public booking", () => {
     await expect(page.getByText("45 min")).toBeVisible();
     await expect(page.getByRole("link", { name: "Agendar cita" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Cómo llegar" })).toBeVisible();
+    // Each service is a shortcut to book it, with its next open time; the bar shows the soonest one.
+    await expect(page.getByRole("link", { name: /^Agendar Corte de cabello, Próximo: / })).toBeVisible();
+    await expect(page.getByText("Próximo horario", { exact: true })).toBeVisible();
+    // Open/closed and the cancellation rule are visible without opening "Información".
+    await expect(page.getByRole("list", { name: "Datos del negocio" }).getByText(/^(Abierto|Cerrado)$/)).toBeVisible();
     await noHorizontalScroll(page);
+  });
+
+  test("the appointment page adds it to the calendar without exposing the private link", async ({ page }) => {
+    await startBooking(page);
+    await pickSlot(page);
+    await fillClient(page, { name: "Calendario E2E" });
+    await page.getByRole("button", { name: "Confirmar cita" }).click();
+    await page.waitForURL(/\/cita\/[\w-]{32}/);
+    const token = new URL(page.url()).pathname.split("/")[2]!;
+
+    const ics = page.getByRole("link", { name: "Agregar a mi calendario" });
+    await expect(ics).toHaveAttribute("href", `/cita/${token}/calendario.ics`);
+    const response = await page.request.get(`/cita/${token}/calendario.ics`);
+    expect(response.headers()["content-type"]).toContain("text/calendar");
+    const body = await response.text();
+    expect(body).toContain("BEGIN:VEVENT");
+    expect(body).toContain("Corte de cabello");
+    expect(body).not.toContain(token);
+
+    const google = await page.getByRole("link", { name: "Google Calendar" }).getAttribute("href");
+    expect(google).toMatch(/^https:\/\/calendar\.google\.com\//);
+    expect(google).not.toContain(token);
+
+    // A cancelled appointment no longer offers a calendar file.
+    await hydrated(page, "button");
+    await page.getByRole("button", { name: "Cancelar cita" }).click();
+    await page.getByRole("button", { name: "Cancelar cita" }).last().click();
+    await expect(page.getByText("Cancelada", { exact: true })).toBeVisible();
+    expect((await page.request.get(`/cita/${token}/calendario.ics`)).status()).toBe(404);
+  });
+
+  test("a client who asks to be remembered finds their data filled in next time, and can forget it", async ({ page }) => {
+    await startBooking(page);
+    await pickSlot(page);
+    await fillClient(page, { name: "Memoria E2E", phone: "55 2468 1357" });
+    await page.getByLabel(/Recordar mis datos en este dispositivo/).check();
+    await page.getByRole("button", { name: "Confirmar cita" }).click();
+    await page.waitForURL(/\/cita\//);
+
+    await startBooking(page);
+    await pickSlot(page, { dayIndex: 3 });
+    await expect(page.getByLabel("Tu nombre")).toHaveValue("Memoria E2E");
+    await expect(page.getByLabel("Tu celular")).toHaveValue("55 2468 1357");
+    await page.getByRole("button", { name: "Olvidar mis datos" }).click();
+    await expect(page.getByLabel("Tu nombre")).toHaveValue("");
+    expect(await page.evaluate(() => window.localStorage.getItem("agendomx.client.v1"))).toBeNull();
   });
 
   test("a customer books, sees the confirmation, and cancels from their private link", async ({ page }) => {

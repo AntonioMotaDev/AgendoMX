@@ -1,4 +1,4 @@
-import { Clock, ExternalLink, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
+import { CalendarCheck, CalendarClock, Clock, ExternalLink, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { categoryLabel } from "@/lib/categories";
@@ -31,7 +31,7 @@ export function ThemedAvatar({ name, logoUrl, className }: { name: string; logoU
 /** Cover photo, or the theme's pattern while the business has none. */
 export function ProfileCover({ business }: { business: PublicBusiness }) {
   return (
-    <div className="h-[150px] overflow-hidden sm:h-[190px] sm:rounded-[26px] lg:h-[230px]">
+    <div className="aspect-[5/2] overflow-hidden sm:aspect-auto sm:h-[190px] sm:rounded-[26px] lg:h-[230px]">
       {business.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- served by our own /media route, already compressed
         <img src={business.coverUrl} alt="" className="h-full w-full object-cover" />
@@ -62,6 +62,59 @@ export function ProfileIdentity({ business }: { business: PublicBusiness }) {
   );
 }
 
+export interface OpenLine {
+  open: boolean;
+  /** "cierra 6:00 p.m." / "abre mañana 9:00 a.m."; null when it never opens in the coming days. */
+  detail: string | null;
+}
+
+/**
+ * What a visitor wants to know before booking, without opening the "Información" tab:
+ * open right now, where, and how cancelling works.
+ */
+export function KeyFacts({ business, openLine, showCancellation }: { business: PublicBusiness; openLine: OpenLine | null; showCancellation: boolean }) {
+  const address = [business.address, business.city].filter(Boolean).join(", ");
+  if (!openLine && !address && !showCancellation) return null;
+  return (
+    <ul aria-label={t.keyFacts} className="grid gap-2 text-sm text-th-text">
+      {openLine ? (
+        <li className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+            <span className={cn("h-2.5 w-2.5 rounded-full", openLine.open ? "bg-th-primary" : "border-2 border-th-muted")} />
+          </span>
+          <span>
+            <b className="font-bold">{openLine.open ? t.openNow : t.closedNow}</b>
+            {openLine.detail ? <span className="text-th-muted"> · {openLine.detail}</span> : null}
+          </span>
+        </li>
+      ) : null}
+      {address ? (
+        <li className="flex items-start gap-2.5">
+          <MapPin aria-hidden="true" className="mt-px h-[18px] w-[18px] shrink-0 text-th-primary" />
+          <span>{address}</span>
+        </li>
+      ) : null}
+      {showCancellation ? (
+        // On wide screens the booking card beside the content already says it.
+        <li className="flex items-center gap-2.5 lg:hidden">
+          <CalendarCheck aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-th-primary" />
+          <span>{t.sideCancel(business.cancellationMinHours)}</span>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** "Próximo: hoy 1:30 p.m." pill. */
+function NextChip({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-th-soft px-2.5 py-1 text-xs font-semibold text-th-text">
+      <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-th-primary" />
+      {label}
+    </span>
+  );
+}
+
 const actionClass =
   "flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-th-line bg-th-surface px-1 py-1.5 text-center text-xs font-semibold text-th-text hover:bg-th-soft";
 
@@ -75,7 +128,8 @@ export function QuickActions({ business }: { business: PublicBusiness }) {
   if (business.instagramUrl) items.push({ key: "ig", label: t.instagram, href: business.instagramUrl, icon: <ExternalLink aria-hidden="true" className="h-[22px] w-[22px] text-th-primary" />, external: true });
   if (items.length === 0) return null;
   return (
-    <div className="grid max-w-[520px] grid-flow-col auto-cols-fr gap-2">
+    // Always four columns: one action is a tile, not a full-width bar.
+    <div className="grid max-w-[440px] grid-cols-4 gap-2">
       {items.map((item) => (
         <a key={item.key} href={item.href} className={actionClass} {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
           {item.icon}
@@ -86,29 +140,21 @@ export function QuickActions({ business }: { business: PublicBusiness }) {
   );
 }
 
-const ROW = "grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5";
-
-/** A booking link when `href` is given, a plain row otherwise. */
-function Row({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
-  return href ? (
-    <Link href={href} className={`${className} hover:bg-th-soft`}>
-      {children}
-    </Link>
-  ) : (
-    <div className={className}>{children}</div>
-  );
-}
-
-/** `bookable=false` lists the services without links to the booking flow (the business cannot take online bookings yet). */
-export function ServicesPanel({ slug, services, bookable = true }: { slug: string; services: PublicService[]; bookable?: boolean }) {
+/**
+ * Each service is a booking shortcut: price, duration, its next open time and an "Agendar" cue.
+ * `bookable=false` lists them without links (the business cannot take online bookings yet).
+ * `nextLabels` maps a service id to its "hoy 1:30 p.m." label (null: nothing soon).
+ */
+export function ServicesPanel({ slug, services, bookable = true, nextLabels = {} }: { slug: string; services: PublicService[]; bookable?: boolean; nextLabels?: Record<string, string | null> }) {
   if (services.length === 0) {
     return <p className="rounded-2xl border border-th-line bg-th-surface p-4 text-sm text-th-muted">{t.noServices}</p>;
   }
   return (
     <ul className="overflow-hidden rounded-[20px] border border-th-line bg-th-surface">
-      {services.map((s, i) => (
-        <li key={s.id} className={cn(i > 0 && "border-t border-th-line")}>
-          <Row className={ROW} {...(bookable ? { href: `/${slug}/reservar?servicio=${s.id}` } : {})}>
+      {services.map((s, i) => {
+        const next = nextLabels[s.id];
+        const body = (
+          <>
             <span className="min-w-0">
               <span className="block text-base font-bold text-th-text">{s.name}</span>
               <span className="mt-0.5 flex items-start gap-1.5 text-[13px] text-th-muted">
@@ -118,16 +164,38 @@ export function ServicesPanel({ slug, services, bookable = true }: { slug: strin
                   {s.description ? ` · ${s.description}` : ""}
                 </span>
               </span>
+              {bookable && next !== undefined ? (
+                <span className="mt-2 block">{next ? <NextChip label={t.nextShort(next)} /> : <span className="text-xs text-th-muted">{t.noSlotSoon}</span>}</span>
+              ) : null}
             </span>
-            {s.priceCents !== null ? (
-              <span className="shrink-0 text-base font-extrabold tabular-nums text-th-text">
-                {s.priceIsFrom ? <span className="mr-1 text-xs font-semibold text-th-muted">{t.from}</span> : null}
-                {formatMxnShort(s.priceCents)}
-              </span>
-            ) : null}
-          </Row>
-        </li>
-      ))}
+            <span className="flex shrink-0 flex-col items-end gap-2">
+              {s.priceCents !== null ? (
+                <span className="text-base font-extrabold tabular-nums text-th-text">
+                  {s.priceIsFrom ? <span className="mr-1 text-xs font-semibold text-th-muted">{t.from}</span> : null}
+                  {formatMxnShort(s.priceCents)}
+                </span>
+              ) : null}
+              {bookable ? (
+                <span aria-hidden="true" className="inline-flex min-h-9 items-center rounded-full bg-th-primary px-4 text-sm font-bold text-th-onp">
+                  {t.bookService}
+                </span>
+              ) : null}
+            </span>
+          </>
+        );
+        const rowClass = "grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5";
+        return (
+          <li key={s.id} className={cn(i > 0 && "border-t border-th-line")}>
+            {bookable ? (
+              <Link href={`/${slug}/reservar?servicio=${s.id}`} aria-label={`${t.bookServiceLabel(s.name)}${next ? `, ${t.nextShort(next)}` : ""}`} className={cn(rowClass, "hover:bg-th-soft")}>
+                {body}
+              </Link>
+            ) : (
+              <div className={rowClass}>{body}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -258,12 +326,20 @@ export function InfoPanel({ business, hours, todayWeekday }: { business: PublicB
 }
 
 /** Desktop and landscape tablets: the booking call to action stays next to the content. */
-export function BookingCard({ slug, cancellationMinHours, city }: { slug: string; cancellationMinHours: number; city: string | null }) {
+export function BookingCard({ slug, cancellationMinHours, city, next }: { slug: string; cancellationMinHours: number; city: string | null; next: string | null }) {
   return (
     <div className="sticky top-5 grid gap-3.5 rounded-[22px] border border-th-line bg-th-surface p-5">
       <h2 className="text-xl font-extrabold tracking-tight text-th-text">{t.sideTitle}</h2>
       <p className="text-sm text-th-muted">{t.sideBody}</p>
       <ul className="grid gap-2 text-sm text-th-text">
+        {next ? (
+          <li className="flex items-center gap-2.5">
+            <CalendarClock aria-hidden="true" className="h-[18px] w-[18px] text-th-primary" />
+            <span>
+              {t.nextSlot}: <b className="font-bold">{next}</b>
+            </span>
+          </li>
+        ) : null}
         <li className="flex items-center gap-2.5">
           <Clock aria-hidden="true" className="h-[18px] w-[18px] text-th-primary" />
           {t.sideCancel(cancellationMinHours)}
@@ -284,13 +360,22 @@ export function BookingCard({ slug, cancellationMinHours, city }: { slug: string
 }
 
 /** Phones and portrait tablets: a fixed bar with the booking button. */
-export function BookBar({ slug }: { slug: string }) {
+export function BookBar({ slug, next }: { slug: string; next: string | null }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-10 border-t border-th-line bg-th-bg/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
-      <div className="mx-auto flex max-w-2xl sm:justify-end">
+      <div className="mx-auto flex max-w-2xl items-center gap-3.5 sm:justify-end">
+        {next ? (
+          <p className="min-w-0 flex-1 text-xs leading-snug text-th-muted sm:flex-none sm:text-right">
+            <span className="block truncate">{t.nextSlot}</span>
+            <b className="block truncate text-[15px] font-extrabold text-th-text first-letter:uppercase">{next}</b>
+          </p>
+        ) : null}
         <Link
           href={`/${slug}/reservar`}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-th-primary px-6 text-base font-bold text-th-onp hover:brightness-110 sm:w-60"
+          className={cn(
+            "flex min-h-[52px] items-center justify-center rounded-[14px] bg-th-primary px-6 text-base font-bold text-th-onp hover:brightness-110 sm:w-60",
+            next ? "shrink-0" : "w-full",
+          )}
         >
           {t.book}
         </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { CropRect } from "./crop";
 import { encodeToFit } from "./image-encode";
 import { fitWithin, IMAGE_TARGETS, squareCrop, type ImageKind } from "./images";
 
@@ -23,11 +24,13 @@ async function decode(file: File): Promise<ImageBitmap | null> {
 }
 
 /**
- * Resizes and re-encodes a chosen photo in the browser before upload:
- * logo → centered 512 px square, cover → fits 1600×900. Re-encoding through a
+ * Resizes and re-encodes a chosen photo in the browser before upload. With `crop`
+ * (from the crop editor, in the photo's EXIF-oriented pixels) only that rectangle is
+ * kept and fitted to the target (logo 512 px square, cover 1600×640). Without it the
+ * logo is a centered square and the cover keeps its shape. Re-encoding through a
  * canvas also drops all metadata (GPS position, camera, dates) from the original.
  */
-export async function compressImage(file: File, kind: ImageKind): Promise<CompressResult> {
+export async function compressImage(file: File, kind: ImageKind, crop?: CropRect): Promise<CompressResult> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") return { ok: false, error: "not_image" };
   if (file.size > MAX_SOURCE_BYTES) return { ok: false, error: "source_too_large" };
 
@@ -39,7 +42,10 @@ export async function compressImage(file: File, kind: ImageKind): Promise<Compre
     let source = { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height };
     let out: { width: number; height: number };
 
-    if (target.square) {
+    if (crop && crop.sw > 0 && crop.sh > 0 && crop.sx >= 0 && crop.sy >= 0 && crop.sx + crop.sw <= bitmap.width && crop.sy + crop.sh <= bitmap.height) {
+      source = { sx: crop.sx, sy: crop.sy, sw: crop.sw, sh: crop.sh };
+      out = fitWithin(crop.sw, crop.sh, target.maxWidth, target.maxHeight);
+    } else if (target.square) {
       const crop = squareCrop(bitmap.width, bitmap.height);
       source = { sx: crop.sx, sy: crop.sy, sw: crop.size, sh: crop.size };
       const size = Math.min(target.maxWidth, crop.size);

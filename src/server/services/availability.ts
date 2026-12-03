@@ -64,7 +64,7 @@ export interface DayAvailability {
   slots: Slot[];
 }
 
-interface MinuteBlock {
+export interface MinuteBlock {
   start: number;
   end: number;
 }
@@ -85,7 +85,11 @@ function mergeBlocks(blocks: MinuteBlock[]): MinuteBlock[] {
   return merged;
 }
 
-function blocksForDate(
+/**
+ * Bookable blocks of one local date, in minutes since midnight, merged and sorted.
+ * `closed` wins; `custom_hours` replace the weekly rules. Shared with the profile's "open now" line.
+ */
+export function blocksForDate(
   date: LocalDate,
   rules: readonly AvailabilityRule[],
   exceptions: readonly AvailabilityException[],
