@@ -13,6 +13,7 @@ import { centsToInput } from "@/lib/money";
 import { MX_STATES } from "@/lib/mx-states";
 import { getCurrentBusiness, requireOwner } from "@/lib/session";
 import { getFirstService, getOnboardingState, getPrimaryStaff, getScheduleRules } from "@/server/queries/business";
+import { loadShareCardData } from "@/server/queries/share-card";
 import { selectableCategories } from "@/server/services/booking";
 import { applyPreset, rulesToSchedule, SCHEDULE_PRESETS } from "@/server/services/schedule";
 
@@ -79,7 +80,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/app/o
 
   return (
     <OnboardingShell step={4} title={c.done.title} subtitle={c.done.subtitle}>
-      <DoneStep publicUrl={`${appUrl()}/${business.slug}`} publicHost={host} slug={business.slug} businessName={business.name} />
+      <DoneStep publicUrl={`${appUrl()}/${business.slug}`} publicHost={host} slug={business.slug} businessName={business.name} card={await loadShareCardData(db, business)} />
     </OnboardingShell>
   );
 }

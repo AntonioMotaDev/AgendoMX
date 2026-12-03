@@ -226,4 +226,12 @@ test.describe("owner panel", () => {
     expect(png.readUInt32BE(16)).toBe(1080);
     expect(png.readUInt32BE(20)).toBe(1920);
   });
+
+  test("the last onboarding step offers the share card too", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/app/onboarding?paso=4");
+    await expect(page.getByRole("img", { name: `Vista previa de la tarjeta de ${OWNER_A.business}` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeEnabled();
+    await noHorizontalScroll(page);
+  });
 });
