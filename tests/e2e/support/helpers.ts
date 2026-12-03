@@ -49,8 +49,9 @@ export async function pickSlot(page: Page, { dayIndex = 2, timeIndex = 0 } = {})
   await days.nth(dayIndex).click();
   const times = page.getByRole("radiogroup", { name: "Hora" }).getByRole("radio");
   const label = (await times.nth(timeIndex).innerText()).trim();
+  // Tapping a time opens the details step by itself.
   await times.nth(timeIndex).click();
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Tu nombre").waitFor();
   return label;
 }
 

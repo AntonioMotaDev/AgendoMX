@@ -209,4 +209,29 @@ test.describe("owner panel", () => {
       await expect(page.getByText("Tema guardado")).toBeVisible();
     }
   });
+
+  test("the share card is drawn in the browser and downloads as a 1080×1920 PNG", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/app/perfil/link");
+    const preview = page.getByRole("img", { name: `Vista previa de la tarjeta de ${OWNER_A.business}` });
+    await expect(preview).toBeVisible({ timeout: 15_000 });
+    await noHorizontalScroll(page);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar imagen" }).click()]);
+    expect(download.suggestedFilename()).toBe(`tarjeta-${OWNER_A.slug}.png`);
+    const bytes = await (await download.createReadStream()).toArray();
+    const png = Buffer.concat(bytes);
+    // PNG signature, then the IHDR chunk: width and height as big-endian 32-bit integers.
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect(png.readUInt32BE(16)).toBe(1080);
+    expect(png.readUInt32BE(20)).toBe(1920);
+  });
+
+  test("the last onboarding step offers the share card too", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/app/onboarding?paso=4");
+    await expect(page.getByRole("img", { name: `Vista previa de la tarjeta de ${OWNER_A.business}` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeEnabled();
+    await noHorizontalScroll(page);
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock, Rows3 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { InlineMarkdown } from "@/components/legal/legal-document";
@@ -11,7 +11,9 @@ import { displayLocalDate } from "@/lib/dates";
 import { formatMxnShort } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { createBookingAction, getSlotsAction, type DayView } from "@/server/actions/booking";
+import { DayStrip } from "./day-strip";
 import { MonthCalendar } from "./month-calendar";
+import { forgetRememberedClient, loadRememberedClient, saveRememberedClient } from "./remembered-client";
 import { groupSlots } from "./slot-groups";
 import { TurnstileWidget } from "./turnstile-widget";
 
@@ -66,11 +68,19 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
   const [date, setDate] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  // What the client asked this device to remember last time. Read once on the client; the fields it fills
+  // only render on the details step (never on first paint), so server and client markup still match.
+  const [saved] = useState(() => (typeof window === "undefined" ? null : loadRememberedClient()));
+  const [name, setName] = useState(saved?.name ?? "");
+  const [phone, setPhone] = useState(saved?.phone ?? "");
+  const [email, setEmail] = useState(saved?.email ?? "");
   const [website, setWebsite] = useState("");
   const [healthConsent, setHealthConsent] = useState(false);
+  // Opt-in: name, phone and email stay in this browser for the next booking.
+  const [remember, setRemember] = useState(saved !== null);
+  const [usingRemembered, setUsingRemembered] = useState(saved !== null);
+  // Phones: day strip by default; the month calendar on request. Wider screens always show the calendar.
+  const [monthOpen, setMonthOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -122,8 +132,23 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
     void getSlotsAction({ slug, serviceId: initialServiceId }).then((result) => applySlots(mine, result));
   }, [initialServiceId, slug, applySlots]);
 
+  function forget() {
+    forgetRememberedClient();
+    setName("");
+    setPhone("");
+    setEmail("");
+    setRemember(false);
+    setUsingRemembered(false);
+  }
+
+  // Moves focus to the new step's heading for screen readers. Not on first load: the page starts at the top anyway.
   const heading = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
   useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
     heading.current?.focus();
   }, [step]);
 
@@ -162,6 +187,8 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
       turnstileToken: token,
     });
     if (result.ok) {
+      if (remember) saveRememberedClient({ name, phone, email });
+      else forgetRememberedClient();
       router.push(`/cita/${result.data.token}?nueva=1`);
       return; // keep the button disabled while navigating
     }
@@ -290,19 +317,44 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
                 <Notice tone="info">{t.noSlots}</Notice>
               ) : (
                 <div className="grid gap-6 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] sm:gap-7">
-                  <div>
-                    <p id={dayId} className="mb-2 text-sm font-bold text-th-text">
-                      {t.pickDay}
-                    </p>
-                    <MonthCalendar
-                      availableDates={days.map((d) => d.date)}
+                  <div className="min-w-0">
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <p id={dayId} className="text-sm font-bold text-th-text">
+                        {t.pickDay}
+                      </p>
+                      <button
+                        type="button"
+                        aria-expanded={monthOpen}
+                        onClick={() => setMonthOpen((open) => !open)}
+                        className="-my-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-th-text underline-offset-4 hover:underline sm:hidden"
+                      >
+                        {monthOpen ? <Rows3 aria-hidden="true" className="h-4 w-4" /> : <CalendarDays aria-hidden="true" className="h-4 w-4" />}
+                        {monthOpen ? t.viewDays : t.viewMonth}
+                      </button>
+                    </div>
+                    {/* Only one of the two is ever displayed, so there is a single "Día" group at a time. */}
+                    <DayStrip
+                      dates={days.map((d) => d.date)}
                       selected={date}
                       onSelect={(d) => {
                         setDate(d);
                         setStart(null);
                       }}
                       labelledBy={dayId}
+                      className={monthOpen ? "hidden" : "sm:hidden"}
                     />
+                    <div className={monthOpen ? "" : "hidden sm:block"}>
+                      <MonthCalendar
+                        availableDates={days.map((d) => d.date)}
+                        selected={date}
+                        onSelect={(d) => {
+                          setDate(d);
+                          setStart(null);
+                          setMonthOpen(false);
+                        }}
+                        labelledBy={dayId}
+                      />
+                    </div>
                   </div>
                   <div>
                     <p id={timeId} className="mb-2 text-sm font-bold text-th-text">
@@ -320,7 +372,12 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
                                 type="button"
                                 role="radio"
                                 aria-checked={s.start === start}
-                                onClick={() => setStart(s.start)}
+                                onClick={() => {
+                                  // Choosing a time is the decision: go straight to the details.
+                                  setStart(s.start);
+                                  setFormError(null);
+                                  setStep("details");
+                                }}
                                 className={cn(
                                   "min-h-12 whitespace-nowrap rounded-xl border px-1 text-[15px] font-bold tabular-nums",
                                   s.start === start ? "border-th-primary bg-th-primary text-th-onp" : "border-th-line bg-th-surface text-th-text hover:bg-th-soft",
@@ -362,6 +419,14 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
               ) : null}
               {manualConfirmation ? <Notice tone="info">{t.manualNotice}</Notice> : null}
               {formError ? <Notice tone="error">{formError}</Notice> : null}
+              {usingRemembered ? (
+                <p className="flex flex-wrap items-center gap-x-2 text-sm text-th-muted">
+                  {t.remembered}
+                  <button type="button" onClick={forget} className="min-h-11 font-semibold text-th-text underline underline-offset-4">
+                    {t.forget}
+                  </button>
+                </p>
+              ) : null}
               <ThemedField
                 label={t.name}
                 name="name"
@@ -399,6 +464,17 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
                 onChange={(e) => setEmail(e.target.value)}
                 error={fieldErrors.email}
                 maxLength={254}
+              />
+              <ThemedCheckboxField
+                name="remember"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                label={
+                  <>
+                    {t.remember}
+                    <span className="block text-xs text-th-muted">{t.rememberHint}</span>
+                  </>
+                }
               />
               {/* Honeypot: invisible and unreachable for people; bots fill every input. */}
               <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">

@@ -20,10 +20,10 @@ export const MAX_UPLOAD_BYTES = 1_000_000;
 export const MIN_DIMENSION = 32;
 export const MAX_DIMENSION = 4096;
 
-/** Output sizes for client-side compression. Logo is a centered square; cover keeps its aspect ratio. */
+/** Output sizes for client-side compression. Logo is a square; the cover is cropped to 2.5:1 in the editor (see crop.ts). */
 export const IMAGE_TARGETS = {
   logo: { maxWidth: 512, maxHeight: 512, square: true },
-  cover: { maxWidth: 1600, maxHeight: 900, square: false },
+  cover: { maxWidth: 1600, maxHeight: 640, square: false },
 } as const satisfies Record<ImageKind, { maxWidth: number; maxHeight: number; square: boolean }>;
 
 export interface SniffedImage {

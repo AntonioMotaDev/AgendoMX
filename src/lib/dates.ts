@@ -1,4 +1,4 @@
-import { parseLocalDate, type LocalDate } from "@/lib/time";
+import { addDays, parseLocalDate, toLocalDate, type LocalDate } from "@/lib/time";
 
 const dayFormatter = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
 const longFormatter = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -28,4 +28,24 @@ export function formatInstantTime(instant: Date, timezone: string): string {
 /** "Miércoles 2 de diciembre, 10:00 a.m." */
 export function formatInstantDateTime(instant: Date, timezone: string): string {
   return `${formatInstantDate(instant, timezone)}, ${formatInstantTime(instant, timezone)}`;
+}
+
+/**
+ * A start time relative to now, lowercase so it fits inside a sentence:
+ * "hoy 1:30 p.m.", "mañana 10:00 a.m.", "viernes 10:00 a.m." (this week) or "vie 18 dic, 10:00 a.m.".
+ */
+export function formatRelativeInstant(instant: Date, now: Date, timezone: string): string {
+  const day = toLocalDate(instant, timezone);
+  const today = toLocalDate(now, timezone);
+  const time = formatInstantTime(instant, timezone);
+  if (day === today) return `hoy ${time}`;
+  if (day === addDays(today, 1)) return `mañana ${time}`;
+  if (day > today && day <= addDays(today, 6)) {
+    return `${new Intl.DateTimeFormat("es-MX", { weekday: "long", timeZone: timezone }).format(instant)} ${time}`;
+  }
+  const date = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: timezone })
+    .format(instant)
+    .replace(/\./g, "")
+    .replace(",", "");
+  return `${date}, ${time}`;
 }

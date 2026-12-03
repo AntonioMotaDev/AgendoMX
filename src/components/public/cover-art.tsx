@@ -9,10 +9,12 @@ function rng(seed: number) {
   };
 }
 
-const W = 800;
-const H = 224;
+export const COVER_ART_W = 800;
+export const COVER_ART_H = 224;
+const W = COVER_ART_W;
+const H = COVER_ART_H;
 
-interface Bar {
+export interface CoverBar {
   x: number;
   y: number;
   w: number;
@@ -20,9 +22,10 @@ interface Bar {
   opacity: number;
 }
 
-function bars(theme: BusinessTheme): Bar[] {
+/** The pattern itself, also drawn on canvas by the share card. */
+export function coverBars(theme: BusinessTheme): CoverBar[] {
   const r = rng(11 + THEME_IDS.indexOf(theme) * 13);
-  const out: Bar[] = [];
+  const out: CoverBar[] = [];
   for (let row = 0; row < 8; row++) {
     let x = -40 + r() * 120;
     const y = 14 + row * 26;
@@ -47,7 +50,7 @@ export function CoverArt({ theme, className }: { theme: BusinessTheme; className
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={className ?? "h-full w-full"}>
       <rect width={W} height={H} className="fill-th-cover" />
-      {bars(theme).map((b, i) => (
+      {coverBars(theme).map((b, i) => (
         <rect key={i} x={b.x} y={b.y} width={b.w} height={16} rx={8} className={FILL[b.tone]} opacity={b.opacity} />
       ))}
     </svg>

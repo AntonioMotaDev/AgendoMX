@@ -111,6 +111,12 @@ body {
   outline-offset: 2px;
 }
 
+/* Programmatic focus targets (step headings, tabindex="-1") never draw a ring: nobody tabbed to them.
+   Unlayered like the rule above, so Tailwind's `outline-none` (a layered utility) could not override it. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* The global focus ring is charcoal; themed pages use their own text color so Noir (dark) keeps a visible ring. */
 [data-theme-biz] :focus-visible {
   outline-color: var(--t-text);

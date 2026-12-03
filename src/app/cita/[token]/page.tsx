@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, Hourglass, MapPin, MessageCircle, Phone, UserRound, Ban, type LucideIcon } from "lucide-react";
+import { Ban, CalendarDays, CalendarPlus, CircleCheck, Hourglass, MapPin, MessageCircle, Navigation, Phone, UserRound, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,11 +9,14 @@ import { tLink } from "@/components/public/styles";
 import { ThemeScope } from "@/components/public/theme-scope";
 import { getDb } from "@/db";
 import { copy } from "@/lib/copy";
+import { appointmentEvent } from "@/lib/appointment-calendar";
+import { googleCalendarUrl } from "@/lib/calendar-event";
 import { formatInstantDateTime } from "@/lib/dates";
+import { appUrl } from "@/lib/env";
 import { legalPublished } from "@/lib/legal";
 import { formatMxnShort } from "@/lib/money";
 import { formatMxPhoneForInput } from "@/lib/phone";
-import { telLink, whatsappLink } from "@/lib/public-links";
+import { directionsLink, telLink, whatsappLink } from "@/lib/public-links";
 import { cn } from "@/lib/utils";
 import { getAppointmentByToken } from "@/server/queries/public";
 import { cancellationDeadline, checkClientCancellation, isSensitiveCategory } from "@/server/services/booking";
@@ -77,6 +80,10 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
   // Health categories keep the service out of anything that may be shared or shoulder-surfed; here the client sees their own booking.
   const sensitive = isSensitiveCategory(b.category);
   const status = STATUS[appointment.status] ?? STATUS.expired!;
+  const directions = directionsLink(b);
+  const whenLabel = formatInstantDateTime(appointment.startsAt, b.timezone);
+  // Too late to cancel: the block below already offers WhatsApp, so it is not repeated here.
+  const offerWhatsApp = active && b.whatsapp !== null && !(cancel.ok === false && cancel.reason === "too_late");
 
   return (
     <ThemeScope theme={b.theme}>
@@ -102,7 +109,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
 
         <dl className="flex flex-col gap-4 rounded-[20px] border border-th-line bg-th-surface p-5">
           <Row icon={CalendarDays} label={t.when}>
-            {formatInstantDateTime(appointment.startsAt, b.timezone)}
+            {whenLabel}
           </Row>
           {!sensitive ? <Row icon={CircleCheck} label={t.what}>{appointment.serviceName}</Row> : null}
           {appointment.priceCents !== null && !sensitive ? <Row icon={CircleCheck} label={t.price}>{formatMxnShort(appointment.priceCents)}</Row> : null}
@@ -111,6 +118,32 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
             {appointment.clientName}
           </Row>
         </dl>
+
+        {active ? (
+          <section aria-label={t.actionsLabel} className="grid gap-2.5 sm:grid-cols-2">
+            {/* A plain link to the .ics: phones open it straight in their calendar app. */}
+            <a href={`/cita/${token}/calendario.ics`} className={cn(tLink, "sm:col-span-2")}>
+              <CalendarPlus aria-hidden="true" className="h-5 w-5" />
+              {t.addToCalendar}
+            </a>
+            <a href={googleCalendarUrl(appointmentEvent(appointment, appUrl()))} target="_blank" rel="noopener noreferrer" className={tLink}>
+              <CalendarDays aria-hidden="true" className="h-5 w-5" />
+              {t.googleCalendar}
+            </a>
+            {directions ? (
+              <a href={directions} target="_blank" rel="noopener noreferrer" className={tLink}>
+                <Navigation aria-hidden="true" className="h-5 w-5" />
+                {t.directions}
+              </a>
+            ) : null}
+            {offerWhatsApp && b.whatsapp ? (
+              <a href={whatsappLink(b.whatsapp, t.whatsappAbout(b.name, whenLabel))} target="_blank" rel="noopener noreferrer" className={cn(tLink, "sm:col-span-2")}>
+                <MessageCircle aria-hidden="true" className="h-5 w-5" />
+                {t.contactWhatsApp}
+              </a>
+            ) : null}
+          </section>
+        ) : null}
 
         {cancel.ok ? (
           <CancelPanel token={token} deadlineLabel={formatInstantDateTime(cancellationDeadline(appointment.startsAt, b.cancellationMinHours), b.timezone)} />
