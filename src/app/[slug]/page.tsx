@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { BookBar, BookingCard, InfoPanel, KeyFacts, ProfileCover, ProfileIdentity, QuickActions, ServicesPanel, type OpenLine } from "@/components/public/profile-sections";
 import { ProfileTabs } from "@/components/public/profile-tabs";
 import { ThemeScope } from "@/components/public/theme-scope";
@@ -16,7 +17,12 @@ import { publicBookingRequirements } from "@/server/services/booking";
 
 const t = copy.public.profile;
 
-async function load(slug: string, withTimes = false) {
+/**
+ * One load per request, shared by generateMetadata and the page (React `cache`). Running it
+ * twice in parallel doubled the queries in flight, and on Workers the metadata half could
+ * wait forever for a database connection, leaving the response open.
+ */
+const load = cache(async (slug: string) => {
   const db = await getDb();
   const found = await getPublicBusinessBySlug(db, slug);
   if (!found) return null;
@@ -24,10 +30,10 @@ async function load(slug: string, withTimes = false) {
   const [services, hours, times] = await Promise.all([
     listPublicServices(db, found.businessId),
     getPublicHours(db, found.businessId),
-    withTimes ? loadProfileTimes(db, { id: found.businessId, timezone: b.timezone, bookingWindowDays: b.bookingWindowDays, leadTimeMin: found.leadTimeMin }, new Date()) : null,
+    loadProfileTimes(db, { id: found.businessId, timezone: b.timezone, bookingWindowDays: b.bookingWindowDays, leadTimeMin: found.leadTimeMin }, new Date()),
   ]);
   return { ...b, services, hours, times };
-}
+});
 
 /** Server-side labels: dates never travel to the browser, only the text people read. */
 function timeLabels(times: ProfileTimes | null, timezone: string, now: Date) {
@@ -72,7 +78,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
 
 export default async function PublicProfilePage({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
-  const business = await load(slug, true);
+  const business = await load(slug);
   if (!business) notFound();
 
   // While the legal texts are published, a business without address and contact cannot take online bookings.

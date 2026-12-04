@@ -11,8 +11,11 @@ export function createDb(connectionString: string) {
   // prepare: false is required behind Hyperdrive's transaction-mode pooling.
   // idle_timeout/max_lifetime make sure a client nobody closes cannot hold
   // connections forever (e.g. under `next dev` in plain Node).
+  // max stays well under Workers' 6 simultaneous open connections per request (fetch,
+  // R2 and a second client in the same request count too): past it, a query waits for
+  // a socket that never frees up and the response hangs.
   const client = postgres(connectionString, {
-    max: 5,
+    max: 4,
     prepare: false,
     fetch_types: false,
     idle_timeout: 20,
