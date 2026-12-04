@@ -12,26 +12,21 @@ import { formatInstantTime, formatRelativeInstant } from "@/lib/dates";
 import { appUrl } from "@/lib/env";
 import { legalPublished, legalSwitches } from "@/lib/legal";
 import { toLocalDate, weekdayOf } from "@/lib/time";
-import { getPublicBusinessBySlug, getPublicHours, listPublicServices, loadProfileTimes, type ProfileTimes } from "@/server/queries/public";
+import { getPublicBusinessBySlug, loadPublicProfile, type ProfileTimes } from "@/server/queries/public";
 import { publicBookingRequirements } from "@/server/services/booking";
 
 const t = copy.public.profile;
 
 /**
- * One load per request, shared by generateMetadata and the page (React `cache`). Running it
- * twice in parallel doubled the queries in flight, and on Workers the metadata half could
- * wait forever for a database connection, leaving the response open.
+ * One load per request, shared by generateMetadata and the page (React `cache`): running it
+ * twice in parallel would double the queries in flight (see `loadPublicProfile`).
  */
 const load = cache(async (slug: string) => {
   const db = await getDb();
   const found = await getPublicBusinessBySlug(db, slug);
   if (!found) return null;
   const b = found.business;
-  const [services, hours, times] = await Promise.all([
-    listPublicServices(db, found.businessId),
-    getPublicHours(db, found.businessId),
-    loadProfileTimes(db, { id: found.businessId, timezone: b.timezone, bookingWindowDays: b.bookingWindowDays, leadTimeMin: found.leadTimeMin }, new Date()),
-  ]);
+  const { services, hours, times } = await loadPublicProfile(db, { id: found.businessId, timezone: b.timezone, bookingWindowDays: b.bookingWindowDays, leadTimeMin: found.leadTimeMin }, new Date());
   return { ...b, services, hours, times };
 });
 

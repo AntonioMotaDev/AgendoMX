@@ -135,11 +135,7 @@ export interface PublicHoursDay {
 /** The weekly hours people see on the profile, Monday first. Exceptions (holidays) are not part of this summary. */
 export async function getPublicHours(db: Reader, businessId: string): Promise<PublicHoursDay[]> {
   const staff = await getPrimaryStaff(db, businessId);
-  const rules = staff ? await getScheduleRules(db, staff.id) : [];
-  return [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
-    weekday,
-    ranges: rules.filter((r) => r.weekday === weekday).map((r) => ({ start: r.startTime.slice(0, 5), end: r.endTime.slice(0, 5) })),
-  }));
+  return hoursFromRules(staff ? await getScheduleRules(db, staff.id) : []);
 }
 
 export type BusinessRow = typeof businesses.$inferSelect;
@@ -302,19 +298,43 @@ export interface ProfileTimes {
  * The profile's time hints, from the same inputs the booking wizard uses. Server-only:
  * callers turn the dates into labels before anything reaches the browser.
  */
-export async function loadProfileTimes(
+export interface PublicProfileData {
+  services: PublicService[];
+  hours: PublicHoursDay[];
+  times: ProfileTimes;
+}
+
+/** Weekly hours for the profile summary, Monday first, ranges in start order. */
+export function hoursFromRules(rules: readonly AvailabilityRule[]): PublicHoursDay[] {
+  const sorted = [...rules].sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
+  return [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
+    weekday,
+    ranges: sorted.filter((r) => r.weekday === weekday).map((r) => ({ start: r.startTime.slice(0, 5), end: r.endTime.slice(0, 5) })),
+  }));
+}
+
+/**
+ * Everything the public profile shows besides the business row: services, weekly hours and
+ * the time hints, from the same inputs the booking wizard uses. Server-only: callers turn the
+ * dates into labels before anything reaches the browser.
+ *
+ * Never more queries in flight than the client's `max` connections (see `db/index.ts`): past
+ * that, postgres.js pipelines them on one connection, and behind Hyperdrive that hangs the
+ * response for good. So services first, then the availability context (staff, then 3 at once).
+ */
+export async function loadPublicProfile(
   db: Reader,
   business: { id: string; timezone: string; bookingWindowDays: number; leadTimeMin: number },
   now: Date,
-): Promise<ProfileTimes> {
-  const [context, rows] = await Promise.all([
-    loadAvailabilityContext(db, business, now),
-    db
-      .select({ id: services.id, durationMin: services.durationMin, bufferAfterMin: services.bufferAfterMin })
-      .from(services)
-      .where(and(eq(services.businessId, business.id), eq(services.isActive, true), eq(services.isBookableOnline, true))),
-  ]);
-  if (!context) return { nextByService: new Map(), next: null, status: { state: "closed", opensAt: null } };
+): Promise<PublicProfileData> {
+  const serviceRows = await db
+    .select()
+    .from(services)
+    .where(and(eq(services.businessId, business.id), eq(services.isActive, true), eq(services.isBookableOnline, true)))
+    .orderBy(asc(services.sortOrder), asc(services.name), asc(services.id));
+  const context = await loadAvailabilityContext(db, business, now);
+  const publicServices = serviceRows.map(toPublicService);
+  if (!context) return { services: publicServices, hours: hoursFromRules([]), times: { nextByService: new Map(), next: null, status: { state: "closed", opensAt: null } } };
   const schedule = {
     timezone: business.timezone,
     rules: context.rules,
@@ -323,6 +343,10 @@ export async function loadProfileTimes(
     leadTimeMin: business.leadTimeMin,
     windowDays: business.bookingWindowDays,
   };
-  const nextByService = nextSlotByService(schedule, rows, now);
-  return { nextByService, next: earliest(nextByService.values()), status: openStatus(schedule, now) };
+  const nextByService = nextSlotByService(schedule, serviceRows, now);
+  return {
+    services: publicServices,
+    hours: hoursFromRules(context.rules),
+    times: { nextByService, next: earliest(nextByService.values()), status: openStatus(schedule, now) },
+  };
 }
