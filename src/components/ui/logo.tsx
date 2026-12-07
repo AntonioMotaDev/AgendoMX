@@ -15,9 +15,9 @@ export function Isotipo({ className }: { className?: string }) {
 /** Horizontal logotype: isotipo + `agendo` (ink) `mx` (brand). */
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-ink", className)}>
+    <span role="img" aria-label="AgendoMX" className={cn("inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-ink", className)}>
       <Isotipo className="text-brand" />
-      <span>
+      <span aria-hidden="true">
         agendo<span className="text-brand">mx</span>
       </span>
     </span>

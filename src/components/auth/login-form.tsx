@@ -84,13 +84,13 @@ export function LoginForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? c.common.loading : c.login.submit}
       </Button>
-      <div className="flex flex-col gap-2 text-center text-sm">
-        <Link href="/recuperar" className="font-medium text-brand-ink underline underline-offset-2">
+      <div className="flex flex-col items-center text-center text-sm">
+        <Link href="/recuperar" className="inline-flex min-h-11 items-center font-medium text-brand-ink underline underline-offset-2">
           {c.login.forgot}
         </Link>
         <p className="text-ink-muted">
           {c.login.noAccount}{" "}
-          <Link href="/registro" className="font-medium text-brand-ink underline underline-offset-2">
+          <Link href="/registro" className="inline-flex min-h-11 items-center font-medium text-brand-ink underline underline-offset-2">
             {c.login.createAccount}
           </Link>
         </p>

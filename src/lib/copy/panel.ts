@@ -1,5 +1,6 @@
 // Owner panel copy (es-MX, "tú"). Tone: docs/BRAND.md §3.
 export const panelCopy = {
+  skipToContent: "Saltar al contenido",
   loading: "Cargando…",
   legal: {
     // Shown while the legal texts are published and the owner has not accepted the current version.

@@ -44,7 +44,7 @@ export function PanelNav({ business, publicHost }: Props) {
     >
       <Link href="/app" aria-label="AgendoMX" className="hidden items-center justify-center gap-2.5 text-ink sm:flex lg:justify-start lg:px-2.5">
         <Isotipo className="h-8 w-8 text-brand" />
-        <span className="hidden text-[22px] font-extrabold tracking-tight lg:inline">
+        <span aria-hidden="true" className="hidden text-[22px] font-extrabold tracking-tight lg:inline">
           agendo<span className="text-brand">mx</span>
         </span>
       </Link>
