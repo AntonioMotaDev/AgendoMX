@@ -111,7 +111,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/[slug]">
         </div>
         <footer className="mt-10 flex flex-col items-center gap-1 px-4 text-center text-xs text-th-muted">
           {legalPublished() ? (
-            <Link href={`/${business.slug}/privacidad`} className="underline underline-offset-2">
+            <Link href={`/${business.slug}/privacidad`} className="inline-flex min-h-11 items-center underline underline-offset-2">
               {t.privacyLink}
             </Link>
           ) : null}

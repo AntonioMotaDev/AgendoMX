@@ -176,7 +176,7 @@ export function ServicesPanel({ slug, services, bookable = true, nextLabels = {}
                 </span>
               ) : null}
               {bookable ? (
-                <span aria-hidden="true" className="inline-flex min-h-9 items-center rounded-full bg-th-primary px-4 text-sm font-bold text-th-onp">
+                <span className="inline-flex min-h-9 items-center rounded-full bg-th-primary px-4 text-sm font-bold text-th-onp">
                   {t.bookService}
                 </span>
               ) : null}
@@ -187,7 +187,7 @@ export function ServicesPanel({ slug, services, bookable = true, nextLabels = {}
         return (
           <li key={s.id} className={cn(i > 0 && "border-t border-th-line")}>
             {bookable ? (
-              <Link href={`/${slug}/reservar?servicio=${s.id}`} aria-label={`${t.bookServiceLabel(s.name)}${next ? `, ${t.nextShort(next)}` : ""}`} className={cn(rowClass, "hover:bg-th-soft")}>
+              <Link href={`/${slug}/reservar?servicio=${s.id}`} className={cn(rowClass, "hover:bg-th-soft")}>
                 {body}
               </Link>
             ) : (
@@ -362,7 +362,7 @@ export function BookingCard({ slug, cancellationMinHours, city, next }: { slug: 
 /** Phones and portrait tablets: a fixed bar with the booking button. */
 export function BookBar({ slug, next }: { slug: string; next: string | null }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-th-line bg-th-bg/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+    <aside aria-label={t.book} className="fixed inset-x-0 bottom-0 z-10 border-t border-th-line bg-th-bg/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-2xl items-center gap-3.5 sm:justify-end">
         {next ? (
           <p className="min-w-0 flex-1 text-xs leading-snug text-th-muted sm:flex-none sm:text-right">
@@ -380,6 +380,6 @@ export function BookBar({ slug, next }: { slug: string; next: string | null }) {
           {t.book}
         </Link>
       </div>
-    </div>
+    </aside>
   );
 }

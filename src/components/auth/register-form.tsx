@@ -91,7 +91,7 @@ export function RegisterForm({ termsVersion = null }: { termsVersion?: string | 
       {termsVersion ? null : <p className="text-center text-xs text-ink-muted">{c.register.terms}</p>}
       <p className="text-center text-sm text-ink-muted">
         {c.register.haveAccount}{" "}
-        <Link href="/login" className="font-medium text-brand-ink underline underline-offset-2">
+        <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-brand-ink underline underline-offset-2">
           {c.register.login}
         </Link>
       </p>

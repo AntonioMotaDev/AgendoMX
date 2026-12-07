@@ -22,7 +22,7 @@ test.describe("public booking", () => {
     await expect(page.getByRole("link", { name: "Agendar cita" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Cómo llegar" })).toBeVisible();
     // Each service is a shortcut to book it, with its next open time; the bar shows the soonest one.
-    await expect(page.getByRole("link", { name: /^Agendar Corte de cabello, Próximo: / })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Corte de cabello.*Próximo: / })).toBeVisible();
     await expect(page.getByText("Próximo horario", { exact: true })).toBeVisible();
     // Open/closed and the cancellation rule are visible without opening "Información".
     await expect(page.getByRole("list", { name: "Datos del negocio" }).getByText(/^(Abierto|Cerrado)$/)).toBeVisible();

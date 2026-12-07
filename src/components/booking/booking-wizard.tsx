@@ -270,12 +270,12 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
           </div>
 
           {step === "service" ? (
-            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1" role="radiogroup" aria-label={t.stepService}>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1" role="radiogroup" aria-label={t.stepService}>
               {services.map((s) => {
                 const on = serviceId === s.id;
                 const price = priceOf(s);
                 return (
-                  <li key={s.id}>
+                  <div key={s.id}>
                     <button
                       type="button"
                       role="radio"
@@ -298,10 +298,10 @@ export function BookingWizard({ slug, businessName, businessPlace, services, pre
                       </span>
                       {price ? <span className="shrink-0 text-base font-extrabold tabular-nums text-th-text">{price}</span> : null}
                     </button>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           ) : null}
 
           {step === "when" ? (

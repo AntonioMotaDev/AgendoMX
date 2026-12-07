@@ -37,14 +37,14 @@ export function PanelNav({ business, publicHost }: Props) {
     <nav
       aria-label={c.label}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-20 border-t border-line/70 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl",
+        "fixed inset-x-0 bottom-0 z-20 border-t border-line/70 bg-surface/90 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl",
         "sm:sticky sm:inset-x-auto sm:top-0 sm:flex sm:h-dvh sm:w-[92px] sm:shrink-0 sm:flex-col sm:gap-6 sm:self-start sm:border-r sm:border-t-0 sm:bg-surface sm:px-2.5 sm:py-5 sm:backdrop-blur-none",
         "lg:w-[248px] lg:px-3.5",
       )}
     >
       <Link href="/app" aria-label="AgendoMX" className="hidden items-center justify-center gap-2.5 text-ink sm:flex lg:justify-start lg:px-2.5">
         <Isotipo className="h-8 w-8 text-brand" />
-        <span className="hidden text-[22px] font-extrabold tracking-tight lg:inline">
+        <span aria-hidden="true" className="hidden text-[22px] font-extrabold tracking-tight lg:inline">
           agendo<span className="text-brand">mx</span>
         </span>
       </Link>

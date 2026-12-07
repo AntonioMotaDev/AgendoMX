@@ -1,5 +1,6 @@
 // Owner panel copy (es-MX, "tú"). Tone: docs/BRAND.md §3.
 export const panelCopy = {
+  skipToContent: "Saltar al contenido",
   loading: "Cargando…",
   legal: {
     // Shown while the legal texts are published and the owner has not accepted the current version.
@@ -267,7 +268,6 @@ export const panelCopy = {
       social: { title: "Redes sociales", hint: "Instagram, Facebook, TikTok y más." },
       link: { title: "Tu link y código QR", hint: "Compártelo, descarga tu tarjeta o cámbialo." },
       booking: { title: "Reservaciones", hint: "Confirmación, anticipación y cancelaciones." },
-      images: { title: "Logo y portada", hint: "Las fotos que verán tus clientes." },
       appearance: { title: "Apariencia", hint: "El tema de tu página y de tus reservas." },
       clients: { title: "Tus clientes", hint: "Quién ha agendado y cómo borrar sus datos." },
       account: { title: "Mi cuenta", hint: "Eliminar tu cuenta y tus datos." },
@@ -384,12 +384,6 @@ export const panelCopy = {
       },
     },
     images: {
-      title: "Logo y portada",
-      subtitle: "Una buena foto da confianza. Las reducimos automáticamente para que carguen rápido.",
-      logo: "Logo",
-      logoHint: "Se muestra en círculo. Puede ser tu logo o una foto tuya; antes de guardar eliges el encuadre.",
-      cover: "Portada",
-      coverHint: "Foto de tu local o tu trabajo, en horizontal. Antes de guardar eliges qué parte se ve.",
       crop: {
         logoTitle: "Ajusta tu logo",
         coverTitle: "Ajusta tu portada",
@@ -411,13 +405,18 @@ export const panelCopy = {
       choose: "Elegir foto",
       replace: "Cambiar foto",
       remove: "Quitar",
+      removeFull: "Quitar foto",
+      changeShort: "Cambiar",
+      addShort: "Agregar portada",
+      editLabel: (what: string) => `Cambiar ${what}`,
+      addLabel: (what: string) => `Agregar ${what}`,
+      whatLogo: "logo",
+      whatCover: "portada",
       removing: "Quitando…",
       processing: "Preparando la foto…",
       uploading: "Subiendo…",
       saved: "Foto guardada",
       removed: "Foto quitada",
-      empty: "Aún no hay foto",
-      altLogo: (name: string) => `Logo de ${name}`,
       altCover: (name: string) => `Portada de ${name}`,
       errors: {
         not_image: "Ese archivo no es una foto. Elige una imagen JPG, PNG o WebP.",

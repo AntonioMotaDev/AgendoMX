@@ -41,7 +41,7 @@ export function AgendaTabs({ current }: { current: AgendaView }) {
           aria-current={i.key === current ? "page" : undefined}
           className={cn(
             "relative flex min-h-11 items-center justify-center rounded-[9px] text-sm font-bold transition-colors duration-200 active:opacity-70",
-            i.key === shown ? "text-ink" : "text-ink-muted hover:text-ink",
+            i.key === shown ? "text-ink" : "text-ink/75 hover:text-ink",
           )}
         >
           {i.label}

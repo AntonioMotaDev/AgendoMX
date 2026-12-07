@@ -23,11 +23,17 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
     // `data-theme-biz` + `data-panel-theme`: only the accent (--pa) follows the business theme (globals.css). Logo and cover live on the public profile.
     <div data-theme-biz={theme} data-panel-theme="" className="flex min-h-dvh flex-1 flex-col sm:flex-row">
       <ServiceWorkerRegister />
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-control focus:bg-surface focus:px-4 focus:font-semibold focus:text-ink focus:shadow-lift"
+      >
+        {copy.panel.skipToContent}
+      </a>
       <PanelNav business={{ name: business.name, slug: business.slug, logoUrl: business.logoUrl }} publicHost={new URL(appUrl()).host} />
-      <div className="min-w-0 flex-1">
+      <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <InstallPrompt />
         {/* Room at the bottom for the fixed bar on phones. */}
-        <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-3 sm:px-7 sm:pb-10 sm:pt-5 lg:px-9 lg:pt-8">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-10 sm:pt-5 lg:px-9 lg:pt-8">
           <PanelTopBar business={{ name: business.name, logoUrl: business.logoUrl }} />
           {healthUnavailable ? (
             <Alert tone="info">
@@ -45,7 +51,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
           ) : null}
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
