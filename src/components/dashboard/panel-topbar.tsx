@@ -17,7 +17,7 @@ export function PanelTopBar({ business }: { business: { name: string; logoUrl: s
   const onProfileHome = pathname === "/app/perfil";
   return (
     <div className="mb-4 flex min-h-11 items-center justify-between gap-3 lg:hidden">
-      <Link href="/app" aria-label="AgendoMX" className="inline-flex items-center gap-2 text-ink sm:hidden">
+      <Link href="/app" aria-label="AgendoMX" className="inline-flex min-h-11 items-center gap-2 text-ink sm:hidden">
         <Isotipo className="h-7 w-7 text-brand" />
         <span className="text-[19px] font-extrabold tracking-tight">
           agendo<span className="text-brand">mx</span>

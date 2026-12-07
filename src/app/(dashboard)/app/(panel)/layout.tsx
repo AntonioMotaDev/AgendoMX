@@ -27,7 +27,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
       <div className="min-w-0 flex-1">
         <InstallPrompt />
         {/* Room at the bottom for the fixed bar on phones. */}
-        <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-3 sm:px-7 sm:pb-10 sm:pt-5 lg:px-9 lg:pt-8">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-10 sm:pt-5 lg:px-9 lg:pt-8">
           <PanelTopBar business={{ name: business.name, logoUrl: business.logoUrl }} />
           {healthUnavailable ? (
             <Alert tone="info">

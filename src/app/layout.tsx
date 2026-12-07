@@ -20,6 +20,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the page reach the screen edges so `env(safe-area-inset-*)` reports the gesture bar / home indicator (the bottom nav needs it).
+  viewportFit: "cover",
   themeColor: "#f2efe7",
 };
 
