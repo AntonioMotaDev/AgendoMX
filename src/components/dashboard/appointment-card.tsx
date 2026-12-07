@@ -13,7 +13,7 @@ import { StatusPill } from "./status-pill";
 
 const t = copy.panel.agenda;
 
-const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-60";
+const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control px-4 text-sm font-semibold transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] disabled:opacity-60";
 const solid = `${btn} bg-ink text-surface hover:bg-ink/90`;
 const outline = `${btn} border border-line bg-surface text-ink hover:bg-paper`;
 
@@ -138,7 +138,7 @@ export function AppointmentCard({ card, variant = "row", defaultOpen = false, is
 
   if (isRequest) {
     return (
-      <li className={cn("flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5", className)}>
+      <li className={cn("flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-card", className)}>
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/20 text-sm font-extrabold text-brand-ink">
             {initials(card.clientName)}
@@ -180,7 +180,12 @@ export function AppointmentCard({ card, variant = "row", defaultOpen = false, is
           )}
         />
       </div>
-      <div className={cn("my-1.5 flex flex-col gap-3 rounded-2xl border p-3.5", isNext ? "border-pa/50 bg-pa-soft/60" : closed ? "border-line bg-transparent" : "border-line bg-surface")}>
+      <div
+        className={cn(
+          "my-1.5 flex flex-col gap-3 rounded-2xl border p-3.5 transition-colors duration-200",
+          isNext ? "border-pa/50 bg-pa-soft/60 shadow-card" : closed ? "border-line/70 bg-transparent" : "border-line/80 bg-surface shadow-card",
+        )}
+      >
         {hasControls ? (
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-start justify-between gap-3 text-left">
             {head}

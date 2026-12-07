@@ -39,40 +39,48 @@ export function ShareMini({ publicUrl, publicHost, slug, businessName, qrSvg }: 
     }
   }
 
-  const btn = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-paper";
+  const btn = "inline-flex min-h-11 items-center gap-1.5 rounded-control px-3.5 text-[13px] font-bold transition-[transform,background-color] duration-150 active:scale-[0.97]";
   return (
-    <section aria-labelledby="share-title" className="flex items-center gap-3.5 rounded-[20px] border border-line bg-surface p-3.5">
-      {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL */}
-      <img
-        src={`data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}`}
-        alt={t.qrAlt(`${publicHost}/${slug}`)}
-        width={76}
-        height={76}
-        className="h-[76px] w-[76px] shrink-0 rounded-xl border border-line"
-      />
-      <div className="min-w-0 flex-1">
-        <h2 id="share-title" className="text-[15px] font-extrabold text-ink">
-          {t.shareTitle}
-        </h2>
-        <p className="mb-2 truncate text-[13px] font-semibold text-brand-ink">
-          {publicHost}/{slug}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={copyLink}>
-            {copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
-            {copied ? c.copied : c.copy}
-          </button>
-          {canShare ? (
-            <button type="button" className={btn} onClick={share}>
-              <Share2 aria-hidden="true" className="h-4 w-4" />
-              {c.share}
-            </button>
-          ) : null}
+    <section id="compartir" aria-labelledby="share-title" className="relative scroll-mt-4 overflow-hidden rounded-card bg-ink p-4 text-paper shadow-lift">
+      {/* Decoration only: a warm glow and the brand's time-block bars, behind the content. */}
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-brand/20 blur-2xl" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-3 right-6 h-3 w-24 rounded-full bg-white/[0.06]" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-3 right-36 h-3 w-12 rounded-full bg-white/[0.04]" />
+      <div className="relative flex items-center gap-4">
+        {/* The QR keeps dark modules on white so it scans on any screen. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL */}
+        <img
+          src={`data:image/svg+xml;utf8,${encodeURIComponent(qrSvg)}`}
+          alt={t.qrAlt(`${publicHost}/${slug}`)}
+          width={96}
+          height={96}
+          className="h-24 w-24 shrink-0 rounded-2xl bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.08)]"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 id="share-title" className="text-xs font-bold uppercase tracking-[0.08em] text-stone">
+            {t.shareTitle}
+          </h2>
+          <p className="mt-1 text-[17px] font-extrabold leading-snug tracking-tight text-paper [overflow-wrap:anywhere]">
+            {publicHost}/{slug}
+          </p>
+          <p className="mt-0.5 text-[13px] text-stone">{t.shareHint}</p>
         </div>
-        <p role="status" aria-live="polite" className="sr-only">
-          {copied ? c.copied : ""}
-        </p>
       </div>
+      <div className="relative mt-3.5 flex flex-wrap gap-2">
+        <button type="button" className={`${btn} bg-paper text-ink hover:bg-white`} onClick={copyLink}>
+          {copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+          {copied ? c.copied : c.copy}
+        </button>
+        {canShare ? (
+          <button type="button" className={`${btn} border border-white/20 bg-white/10 text-paper hover:bg-white/15`} onClick={share}>
+            <Share2 aria-hidden="true" className="h-4 w-4" />
+            {c.share}
+          </button>
+        ) : null}
+      </div>
+      <p role="status" aria-live="polite" className="sr-only">
+        {copied ? c.copied : ""}
+      </p>
     </section>
   );
 }

@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { BusinessAvatar } from "@/components/dashboard/business-avatar";
+import { CoverArt } from "@/components/public/cover-art";
 import { copy } from "@/lib/copy";
 import { appUrl } from "@/lib/env";
 import { categoryLabel } from "@/lib/categories";
 import { getCurrentBusiness } from "@/lib/session";
+import { themeOrDefault } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Perfil — AgendoMX", robots: { index: false } };
 
@@ -34,15 +36,24 @@ export default async function ProfilePage() {
         <p className="mt-1 text-base text-ink-muted">{t.subtitle}</p>
       </div>
 
-      <div className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4">
-        <BusinessAvatar name={business.name} logoUrl={business.logoUrl} />
-        <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-ink">{business.name}</p>
+      {/* The business card: its cover and logo as the public page shows them. The only place in the panel that carries both. */}
+      <div className="overflow-hidden rounded-card border border-line/80 bg-surface shadow-card">
+        <div className="relative aspect-[5/2] bg-th-cover">
+          {business.coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- served by our own /media route, already compressed
+            <img src={business.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <CoverArt theme={themeOrDefault(business.theme)} className="absolute inset-0 h-full w-full" />
+          )}
+        </div>
+        <div className="px-4 pb-4">
+          <BusinessAvatar name={business.name} logoUrl={business.logoUrl} className="relative -mt-9 h-[72px] w-[72px] border-4 border-surface text-2xl shadow-card" />
+          <p className="mt-2 truncate text-lg font-extrabold tracking-tight text-ink">{business.name}</p>
           <p className="text-sm text-ink-muted">
             {categoryLabel(business.category, business.categoryOther, copy.onboarding.categories)}
             {business.city ? ` · ${business.city}` : ""}
           </p>
-          <p className="mt-1 break-all text-sm font-medium text-ink">
+          <p className="mt-1 break-all text-sm font-semibold text-brand-ink">
             {host}/{business.slug}
           </p>
         </div>

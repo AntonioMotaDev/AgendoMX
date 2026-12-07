@@ -49,3 +49,11 @@ export function formatRelativeInstant(instant: Date, now: Date, timezone: string
     .replace(",", "");
   return `${date}, ${time}`;
 }
+
+export type DayPeriod = "morning" | "afternoon" | "evening";
+
+/** Part of the day for an instant in the business's zone: morning until 11:59, afternoon until 18:59, evening after. */
+export function dayPeriod(instant: Date, timezone: string): DayPeriod {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: timezone }).format(instant));
+  return hour < 12 ? "morning" : hour < 19 ? "afternoon" : "evening";
+}

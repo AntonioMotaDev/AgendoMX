@@ -1,7 +1,8 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { AgendaTabs } from "@/components/dashboard/agenda-tabs";
 import { AgendaTimeline } from "@/components/dashboard/agenda-timeline";
+import { NewAppointmentLink } from "@/components/dashboard/new-appointment-link";
 import { getDb } from "@/db";
 import { copy } from "@/lib/copy";
 import { displayLocalDate } from "@/lib/dates";
@@ -14,7 +15,7 @@ import type { AgendaItem } from "@/server/queries/appointments";
 
 const t = copy.panel.agenda;
 
-const arrow = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-paper";
+const arrow = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface text-ink transition-[transform,background-color] duration-150 hover:bg-paper active:scale-[0.95]";
 
 /** Monday to Sunday of the week that contains `focus`, with every appointment grouped by local day. */
 export async function WeekScreen({ focus }: { focus: LocalDate | null }) {
@@ -35,18 +36,16 @@ export async function WeekScreen({ focus }: { focus: LocalDate | null }) {
   const range = `${displayLocalDate(monday)} – ${displayLocalDate(days[6]!)}`;
 
   return (
-    <section className="flex flex-col gap-5">
-      <AgendaTabs current="week" />
-      <div className="flex items-start justify-between gap-3">
+    <section className="panel-enter flex flex-col gap-5">
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-tight lg:text-[26px]">{t.weekTitle}</h1>
-          <p className="mt-1 text-base text-ink-muted">{range}</p>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] lg:text-[42px]">{t.weekTitle}</h1>
+          <p className="mt-1 text-sm text-ink-muted">{range}</p>
         </div>
-        <Link href="/app/citas/nueva" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-ink px-4 text-sm font-semibold text-surface hover:bg-ink/90">
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          {t.newAppointment}
-        </Link>
+        <NewAppointmentLink />
       </div>
+
+      <AgendaTabs current="week" />
 
       <div className="flex items-center gap-2">
         <Link href={`/app/semana?s=${addDays(monday, -7)}`} aria-label={t.prevWeek} className={arrow}>

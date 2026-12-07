@@ -1,34 +1,23 @@
-import { EmptyState } from "@/components/ui/empty-state";
-import { Plus } from "lucide-react";
-import Link from "next/link";
+import { Share2 } from "lucide-react";
 import { renderSVG } from "uqr";
+import { AgendaStats } from "@/components/dashboard/agenda-stats";
 import { AgendaTabs } from "@/components/dashboard/agenda-tabs";
 import { AgendaTimeline, type TimelineRow } from "@/components/dashboard/agenda-timeline";
-import { BusinessAvatar } from "@/components/dashboard/business-avatar";
+import { NewAppointmentLink } from "@/components/dashboard/new-appointment-link";
 import { PendingRequests } from "@/components/dashboard/pending-requests";
 import { ShareMini } from "@/components/dashboard/share-mini";
 import { TomorrowReminders } from "@/components/dashboard/tomorrow-reminders";
+import { EmptyState } from "@/components/ui/empty-state";
 import { getDb } from "@/db";
 import { copy } from "@/lib/copy";
-import { formatInstantDate } from "@/lib/dates";
+import { dayPeriod, formatInstantDate } from "@/lib/dates";
 import { appUrl } from "@/lib/env";
 import { getCurrentBusiness } from "@/lib/session";
 import { addDays, localDayBounds, toLocalDate } from "@/lib/time";
-import { cn } from "@/lib/utils";
 import { listAgenda, listPendingRequests } from "@/server/queries/appointments";
 import { buildAgendaCard, gapMinutes, nextUpcoming, untilLabel } from "@/server/services/agenda-view";
 
 const t = copy.panel.agenda;
-
-function Stat({ label, value, unit, accent = false }: { label: string; value: string; unit: string; accent?: boolean }) {
-  return (
-    <div className="min-w-0 px-3.5 py-3 not-first:border-l not-first:border-line">
-      <span className="block whitespace-nowrap text-xs font-semibold text-ink-muted">{label}</span>
-      <b className={cn("mt-0.5 block text-2xl font-extrabold leading-tight tracking-tight tabular-nums lg:text-[28px]", accent && "text-pa")}>{value}</b>
-      <span className="block truncate text-xs text-ink-muted">{unit}</span>
-    </div>
-  );
-}
 
 /** The owner's agenda for today or tomorrow. Today also leads with requests waiting for an answer. */
 export async function AgendaScreen({ day }: { day: "today" | "tomorrow" }) {
@@ -68,27 +57,25 @@ export async function AgendaScreen({ day }: { day: "today" | "tomorrow" }) {
   const dateLabel = formatInstantDate(start, business.timezone);
 
   return (
-    <section className="flex flex-col gap-5">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <BusinessAvatar name={business.name} logoUrl={business.logoUrl} className="h-11 w-11 text-lg" />
-          <div className="min-w-0">
-            <p className="truncate text-[13px] text-ink-muted">{dateLabel}</p>
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight lg:text-[26px]">{day === "today" ? t.todayTitle : t.tomorrowTitle}</h1>
-          </div>
+    <section className="panel-enter flex flex-col gap-5">
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          {day === "today" ? <p className="text-sm font-semibold text-pa">{t.greeting[dayPeriod(now, business.timezone)]}</p> : null}
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] lg:text-[42px]">{day === "today" ? t.todayTitle : t.tomorrowTitle}</h1>
+          <p className="mt-1 truncate text-sm text-ink-muted">{dateLabel}</p>
         </div>
-        <Link href="/app/citas/nueva" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-pa px-4 text-sm font-semibold text-pa-on hover:bg-pa/90">
-          <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
-          {t.newAppointment}
-        </Link>
+        <NewAppointmentLink />
       </header>
 
       {day === "today" ? (
-        <div className="grid grid-cols-3 rounded-2xl border border-line bg-surface" role="group" aria-label={t.stats.today}>
-          <Stat label={t.stats.today} value={String(dayItems.length)} unit={t.stats.completed(completed)} />
-          <Stat label={t.stats.requests} value={String(pending.length)} unit={t.stats.requestsUnit(pending.length)} />
-          <Stat label={t.stats.next} value={next ? rows.find((r) => r.isNext)!.card.startClock : "—"} unit={next ? untilLabel(next.startsAt, now) : t.stats.nothingNext} accent />
-        </div>
+        <AgendaStats
+          label={t.stats.today}
+          stats={[
+            { label: t.stats.today, value: String(dayItems.length), unit: t.stats.completed(completed), tone: "neutral" },
+            { label: t.stats.requests, value: String(pending.length), unit: t.stats.requestsUnit(pending.length), tone: pending.length > 0 ? "attention" : "neutral" },
+            { label: t.stats.next, value: next ? rows.find((r) => r.isNext)!.card.startClock : "—", unit: next ? untilLabel(next.startsAt, now) : t.stats.nothingNext, tone: "accent" },
+          ]}
+        />
       ) : null}
 
       <AgendaTabs current={day} />
@@ -102,7 +89,15 @@ export async function AgendaScreen({ day }: { day: "today" | "tomorrow" }) {
 
         <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-span-4 lg:row-start-1">
           {rows.length === 0 ? (
-            <EmptyState kind="emptyDay" title={day === "today" ? t.emptyToday : t.emptyTomorrow} hint={day === "today" ? t.emptyTodayHint : t.emptyTomorrowHint} />
+            <EmptyState kind="emptyDay" title={day === "today" ? t.emptyToday : t.emptyTomorrow} hint={day === "today" ? t.emptyTodayHint : t.emptyTomorrowHint}>
+              <div className="flex flex-col items-center gap-1">
+                <NewAppointmentLink label={t.emptyCreate} />
+                <a href="#compartir" className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15">
+                  <Share2 aria-hidden="true" className="h-4 w-4" />
+                  {t.emptyShare}
+                </a>
+              </div>
+            </EmptyState>
           ) : (
             <section aria-label={t.count(rows.length)}>
               <p className="mb-2 text-sm text-ink-muted">{t.count(rows.length)}</p>
