@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { PanelBanner } from "@/components/dashboard/panel-banner";
 import { PanelNav } from "@/components/dashboard/panel-nav";
+import { PanelTopBar } from "@/components/dashboard/panel-topbar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { Alert } from "@/components/ui/alert";
@@ -20,14 +20,15 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
   // While the legal texts are published, a business needs its address and a contact to take online bookings.
   const { missing, healthUnavailable } = publicBookingRequirements(legalSwitches(), business);
   return (
-    // `data-theme-biz` + `data-panel-theme`: only the accent (--pa) and the banner follow the business theme (globals.css).
+    // `data-theme-biz` + `data-panel-theme`: only the accent (--pa) follows the business theme (globals.css). Logo and cover live on the public profile.
     <div data-theme-biz={theme} data-panel-theme="" className="flex min-h-dvh flex-1 flex-col sm:flex-row">
       <ServiceWorkerRegister />
       <PanelNav business={{ name: business.name, slug: business.slug, logoUrl: business.logoUrl }} publicHost={new URL(appUrl()).host} />
       <div className="min-w-0 flex-1">
         <InstallPrompt />
         {/* Room at the bottom for the fixed bar on phones. */}
-        <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-5 sm:px-7 sm:pb-10 sm:pt-7 lg:px-9">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-3 sm:px-7 sm:pb-10 sm:pt-5 lg:px-9 lg:pt-8">
+          <PanelTopBar business={{ name: business.name, logoUrl: business.logoUrl }} />
           {healthUnavailable ? (
             <Alert tone="info">
               <p className="font-semibold">{copy.panel.legal.healthClosed.title}</p>
@@ -42,7 +43,6 @@ export default async function PanelLayout({ children }: LayoutProps<"/app">) {
               </Link>
             </Alert>
           ) : null}
-          <PanelBanner business={{ name: business.name, logoUrl: business.logoUrl, coverUrl: business.coverUrl, theme }} />
           {children}
         </div>
       </div>

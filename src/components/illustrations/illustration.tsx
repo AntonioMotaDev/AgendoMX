@@ -186,10 +186,23 @@ function Scene({ kind, t }: { kind: IllustrationKind; t: Tone }) {
         </>
       );
     case "emptyDay":
+      // A calendar with one free slot waiting for its first appointment, and a clock floating off its corner.
       return (
         <>
-          <Bars t={t} rows={4} y0={4} gap={28} h={14} />
-          <Slot t={t} x={90} y={44} w={180} h={32} />
+          <rect x={50} y={14} width={140} height={110} rx={18} className={t.card} strokeWidth={1.5} />
+          <path d="M50 32 a18 18 0 0 1 18 -18 h104 a18 18 0 0 1 18 18 v8 h-140 z" className={t.accent} />
+          <rect x={84} y={6} width={10} height={20} rx={5} className={t.line} />
+          <rect x={146} y={6} width={10} height={20} rx={5} className={t.line} />
+          {[0, 1, 2].flatMap((row) =>
+            [0, 1, 2, 3].map((col) =>
+              row === 1 && col === 2 ? null : <rect key={`${row}-${col}`} x={60 + col * 32} y={52 + row * 24} width={24} height={18} rx={6} className={(row + col) % 3 === 0 ? t.barAlt : t.bar} />,
+            ),
+          )}
+          <Slot t={t} x={124} y={76} w={24} h={18} />
+          <g className="ill-float">
+            <circle cx={198} cy={104} r={26} className={t.card} strokeWidth={1.5} />
+            <Clock t={t} cx={198} cy={104} r={19} dashed={false} />
+          </g>
         </>
       );
     case "emptyServices":
@@ -237,7 +250,7 @@ const sizes: Record<IllustrationKind, { w: number; h: number }> = {
   done: { w: 480, h: 260 },
   notFound: { w: 360, h: 128 },
   offline: { w: 360, h: 128 },
-  emptyDay: { w: 360, h: 120 },
+  emptyDay: { w: 240, h: 136 },
   emptyServices: { w: 360, h: 120 },
   emptyClients: { w: 360, h: 120 },
   emptyDays: { w: 360, h: 100 },

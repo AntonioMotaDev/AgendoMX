@@ -7,13 +7,18 @@ export function AgendaSkeleton() {
     <LoadingRegion label={copy.panel.loading} className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-3.5 w-28" />
-          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-9 w-28" />
+          <Skeleton className="h-3.5 w-36" />
         </div>
-        <Skeleton className="h-11 w-32" />
+        <Skeleton className="h-11 w-32 rounded-control" />
       </div>
-      <Skeleton className="h-[72px] w-full rounded-2xl" />
-      <Skeleton className="h-[52px] w-full rounded-2xl lg:max-w-md" />
+      <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[112px] rounded-card lg:h-[124px]" />
+        ))}
+      </div>
+      <Skeleton className="h-[50px] w-full rounded-control lg:max-w-md" />
       <div className="flex flex-col gap-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex gap-3">

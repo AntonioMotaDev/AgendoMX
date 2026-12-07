@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayLocalDate, formatRelativeInstant } from "./dates";
+import { dayPeriod, displayLocalDate, formatRelativeInstant } from "./dates";
 
 describe("displayLocalDate", () => {
   it("formats a calendar date in es-MX without shifting the day", () => {
@@ -30,5 +30,23 @@ describe("formatRelativeInstant", () => {
   it("uses the weekday within the week and a short date after that", () => {
     expect(f("2026-12-07T16:00:00Z")).toBe("lunes 10:00 a.m.");
     expect(f("2026-12-18T16:00:00Z")).toMatch(/^vie 18 (de )?dic, 10:00 a\.m\.$/);
+  });
+});
+
+describe("dayPeriod", () => {
+  const tz = "America/Mexico_City"; // UTC-6 all year
+  const at = (utc: string) => dayPeriod(new Date(`2026-12-03T${utc}:00Z`), tz);
+  it("splits the day at noon and 7 p.m. local time", () => {
+    expect(at("12:00")).toBe("morning"); // 6:00 a.m.
+    expect(at("17:59")).toBe("morning"); // 11:59 a.m.
+    expect(at("18:00")).toBe("afternoon"); // noon
+    expect(at("00:59")).toBe("afternoon"); // 6:59 p.m. (still the 2nd locally)
+    expect(at("01:00")).toBe("evening"); // 7:00 p.m.
+    expect(at("06:00")).toBe("morning"); // midnight is the start of a new morning
+  });
+  it("uses the business's zone, not the machine's", () => {
+    const instant = new Date("2026-12-03T16:00:00Z");
+    expect(dayPeriod(instant, tz)).toBe("morning"); // 10:00 a.m. in Mexico City
+    expect(dayPeriod(instant, "Asia/Tokyo")).toBe("morning"); // 1:00 a.m. the next day in Tokyo
   });
 });

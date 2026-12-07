@@ -37,7 +37,7 @@ export function PanelNav({ business, publicHost }: Props) {
     <nav
       aria-label={c.label}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur",
+        "fixed inset-x-0 bottom-0 z-20 border-t border-line/70 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl",
         "sm:sticky sm:inset-x-auto sm:top-0 sm:flex sm:h-dvh sm:w-[92px] sm:shrink-0 sm:flex-col sm:gap-6 sm:self-start sm:border-r sm:border-t-0 sm:bg-surface sm:px-2.5 sm:py-5 sm:backdrop-blur-none",
         "lg:w-[248px] lg:px-3.5",
       )}
@@ -59,14 +59,21 @@ export function PanelNav({ business, publicHost }: Props) {
                 onClick={onNavigate(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-[transform,background-color,color] duration-100 active:scale-[0.96]",
-                  "sm:min-h-16 sm:rounded-2xl",
+                  "group relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-[transform,background-color,color] duration-200 active:scale-[0.95]",
+                  "sm:min-h-16 sm:rounded-2xl sm:text-xs",
                   "lg:min-h-[46px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-sm",
-                  active ? "text-ink sm:bg-pa-soft" : "text-ink-muted hover:text-ink",
+                  active ? "text-ink sm:bg-pa-soft" : "text-ink-muted hover:text-ink sm:hover:bg-ink/5",
                 )}
               >
-                {active ? <span aria-hidden="true" className="absolute left-1/2 top-[-1px] h-[3px] w-7 -translate-x-1/2 rounded-b-sm bg-pa sm:hidden" /> : null}
-                <item.Icon aria-hidden="true" className={cn("h-6 w-6 lg:h-5 lg:w-5", active && "text-pa")} />
+                {/* On phones the selected item is a soft pill behind its icon; from `sm` the whole item is lit. */}
+                <span
+                  className={cn(
+                    "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 sm:h-auto sm:w-auto sm:bg-transparent",
+                    active ? "bg-pa-soft" : "group-active:bg-ink/5",
+                  )}
+                >
+                  <item.Icon aria-hidden="true" className={cn("h-[22px] w-[22px] transition-colors duration-200 lg:h-5 lg:w-5", active && "text-pa")} strokeWidth={active ? 2.25 : 2} />
+                </span>
                 {item.label}
               </Link>
             </li>

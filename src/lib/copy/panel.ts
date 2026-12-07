@@ -39,6 +39,7 @@ export const panelCopy = {
     services: "Servicios",
     schedule: "Horarios",
     profile: "Perfil",
+    profileOf: (name: string) => `Perfil de ${name}`,
   },
   common: {
     save: "Guardar cambios",
@@ -64,10 +65,13 @@ export const panelCopy = {
     tomorrowTitle: "Mañana",
     pendingTitle: "Por confirmar",
     pendingHint: "Estos clientes esperan tu respuesta. Su horario ya está apartado.",
-    emptyToday: "No tienes citas para hoy.",
+    greeting: { morning: "Buenos días", afternoon: "Buenas tardes", evening: "Buenas noches" },
+    emptyToday: "Tu día está libre",
     emptyTodayHint: "Cuando alguien reserve, aparecerá aquí.",
-    emptyTomorrow: "No tienes citas para mañana.",
+    emptyTomorrow: "Mañana está libre",
     emptyTomorrowHint: "Si alguien reserva para mañana, podrás recordárselo desde aquí.",
+    emptyCreate: "Agendar una cita",
+    emptyShare: "Compartir mi página de reservas",
     count: (n: number) => (n === 1 ? "1 cita" : `${n} citas`),
     status: {
       pending: "Por confirmar",
@@ -110,6 +114,7 @@ export const panelCopy = {
     tomorrowTitle2: "Mañana",
     tomorrowEmpty: "Sin citas confirmadas para mañana.",
     shareTitle: "Tu página de reservas",
+    shareHint: "Compártela y tus clientes agendan solos.",
     qrAlt: (url: string) => `Código QR de ${url}`,
     done: {
       confirm: "Cita aceptada",
