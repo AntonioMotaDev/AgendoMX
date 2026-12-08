@@ -101,7 +101,7 @@ export function BlockEditor({
         <button
           type="button"
           onClick={() => onChange([...blocks, nextBlock(blocks.at(-1))])}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-brand-ink underline underline-offset-2"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-pa underline underline-offset-2"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           {c.addBlock}
