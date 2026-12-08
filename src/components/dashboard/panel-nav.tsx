@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock, Scissors, Store, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clock, ConciergeBell, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePendingNav } from "@/components/dashboard/use-pending-nav";
 import { BusinessAvatar } from "@/components/dashboard/business-avatar";
@@ -13,7 +13,7 @@ const c = copy.panel.nav;
 
 const ITEMS: Array<{ href: string; label: string; Icon: LucideIcon; exact?: boolean }> = [
   { href: "/app", label: c.today, Icon: CalendarDays, exact: true },
-  { href: "/app/servicios", label: c.services, Icon: Scissors },
+  { href: "/app/servicios", label: c.services, Icon: ConciergeBell },
   { href: "/app/horarios", label: c.schedule, Icon: Clock },
   { href: "/app/perfil", label: c.profile, Icon: Store },
 ];

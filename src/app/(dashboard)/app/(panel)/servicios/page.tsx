@@ -1,7 +1,6 @@
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PanelPrimaryLink } from "@/components/dashboard/panel-primary-link";
 import { ServiceList } from "@/components/dashboard/service-list";
 import { getDb } from "@/db";
 import { copy } from "@/lib/copy";
@@ -23,13 +22,7 @@ export default async function ServicesPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
           <p className="mt-1 text-base text-ink-muted">{t.subtitle}</p>
         </div>
-        <Link
-          href="/app/servicios/nuevo"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-ink px-4 text-sm font-semibold text-surface hover:bg-ink/90"
-        >
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          {t.add}
-        </Link>
+        <PanelPrimaryLink href="/app/servicios/nuevo" label={t.add} />
       </div>
 
       {items.length === 0 ? (

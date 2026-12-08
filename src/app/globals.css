@@ -69,6 +69,12 @@
  * accent and header follow the business theme. Panel surfaces are always light, so a theme whose
  * primary is light (Noir's gold) gets a darker --pa. Outside a themed panel these fall back to terracotta.
  */
+/* Hero card of the panel (the "share my page" card): the theme's own color, a touch darker toward the bottom.
+ * Text on it is `pa-on`. The accent glow is a decorative element in the component. */
+.panel-hero {
+  background-color: var(--pa);
+  background-image: linear-gradient(150deg, transparent 25%, rgb(0 0 0 / 0.34) 100%);
+}
 :root { --pa: var(--brand-ink); --pa-on: #ffffff; --pa-soft: #f1dcd4; }
 [data-panel-theme] { color-scheme: light; --pa: var(--t-primary); --pa-on: var(--t-onp); --pa-soft: var(--t-soft); }
 [data-panel-theme][data-theme-biz="noir"] { --pa: #7a5a22; --pa-on: #fffaf0; --pa-soft: #efe3cc; }

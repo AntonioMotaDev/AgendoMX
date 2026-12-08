@@ -11,7 +11,7 @@ export function Chip({ selected, onSelect, children }: { selected: boolean; onSe
       onClick={onSelect}
       className={cn(
         "min-h-11 rounded-md border px-4 text-base font-medium transition-colors duration-150",
-        selected ? "border-ink bg-ink text-surface" : "border-stone bg-surface text-ink hover:bg-paper",
+        selected ? "border-pa bg-pa text-pa-on" : "border-stone bg-surface text-ink hover:bg-paper",
       )}
     >
       {children}
@@ -28,7 +28,7 @@ export function ToggleChip({ pressed, onToggle, children }: { pressed: boolean; 
       onClick={onToggle}
       className={cn(
         "min-h-11 rounded-md border px-3 text-sm font-medium transition-colors duration-150",
-        pressed ? "border-ink bg-ink text-surface" : "border-stone bg-surface text-ink hover:bg-paper",
+        pressed ? "border-pa bg-pa text-pa-on" : "border-stone bg-surface text-ink hover:bg-paper",
       )}
     >
       {children}
