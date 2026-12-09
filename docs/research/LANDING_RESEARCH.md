@@ -86,7 +86,7 @@ Motivo visual único: **la rejilla de 15 minutos.** Es la unidad del producto (l
 | 6 | **Tu día, en el panel** | Pantalla "Hoy" (línea de tiempo con huecos "Libre · 30 min"), "Mañana" con **Recordar por WhatsApp**, Semana. | Línea de tiempo que avanza con el scroll ("ahora" se mueve); el botón de WhatsApp abre una burbuja con el mensaje prellenado. |
 | 7 | **Lo que no hacemos** | Breve y con personalidad: sin comisión por cita, sin que tu cliente cree cuenta, sin funciones que no vas a usar, sin expedientes. | Sección casi vacía, tipografía grande: respiro visual (rompe la densidad uniforme). |
 | 8 | **Para quién** | Barberías, uñas, estilistas, spa, fisio, psicología, nutrición… | Cinta horizontal que avanza con el scroll (no un marquee infinito); cada giro con su tema. *Ojo:* si salud sigue fuera del lanzamiento (`HEALTH_CATEGORIES_ENABLED`), no mostrar esas categorías. |
-| 9 | **Precios** | Pendiente de definir (ver §8). Formato claro en MXN, sin badge "Más popular". | Sin animación: aquí se lee. |
+| 9 | **Programa piloto** | Gratis durante el piloto: qué incluye, qué pedimos, qué pasa después (ver §8.1). Sin badge "Más popular". | Sin animación: aquí se lee. |
 | 10 | **Preguntas** | ¿Mis clientes necesitan cuenta? ¿Funciona en mi celular? ¿Y si me cancelan? ¿Qué pasa con mis datos? | Acordeón accesible nativo (`<details>`). |
 | 11 | **Cierre** | Frase grande + CTA. Footer con legal, contacto y "Diseñado y desarrollado por FORMA/01." | La rejilla se "llena" por completo: el día terminado y en orden. |
 
@@ -136,15 +136,47 @@ Principio: **cada animación demuestra algo del producto o guía la lectura.** S
 
 ---
 
-## 8. Decisiones abiertas (necesito tu respuesta antes de diseñar)
+## 8. Decisiones tomadas (9 dic 2026)
 
-1. **Precios:** ¿hay plan gratis y Pro con precio en MXN definido, o la landing dice "Gratis durante el piloto"? (Hoy el plan se cambia a mano en BD.)
-2. **Titular:** ¿usamos la tagline oficial "Tu negocio. Tu tiempo. En orden." como H1, o una frase más explícita sobre el beneficio y la tagline como firma?
-3. **Tipografía display:** ¿solo Plus Jakarta Sans, o abrimos una display de apoyo para titulares?
-4. **Categorías de salud:** ¿la landing las menciona en el lanzamiento? (Hoy están apagadas en producción.)
-5. **Negocio de ejemplo:** ¿inventamos uno ("Barbería Don Ruy") o usamos, con permiso, un piloto real?
-6. **Ambición de la pieza central:** la escena chat → agenda es la que más diferencia la página y la que más cuesta. ¿Va en la primera versión o en una segunda iteración?
-7. **Sesión iniciada en `/`:** ¿landing con "Ir a mi panel" o redirección directa?
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Precios | **Gratis durante el piloto.** La sección "Precios" pasa a ser **"Programa piloto"**: el objetivo es que el visitante se registre ya. Ver §8.1. |
+| 2 | Titular | **"Tu negocio. Tu tiempo. En orden."** es el H1. La promesa concreta ("tus clientes reservan solos") va de subtítulo. |
+| 3 | Tipografía | Plus Jakarta Sans para interfaz y lectura; **una display de apoyo solo para titulares**. Propuesta: Fraunces (ver §8.2). |
+| 4 | Salud | **Omitir** de la landing hasta que estén activas (ver §8.3). |
+| 5 | Negocio de ejemplo | **Ficticio** ("Barbería Don Ruy" u otro; ver §8.4). |
+| 6 | Escena chat → agenda | **Entra en la primera versión.** |
+| 7 | `/` con sesión | **Landing con botón "Ir a mi panel"** (ver §8.5). |
+
+### 8.1 El piloto como motor de registro
+
+- CTA principal en todas partes: **"Crear mi agenda gratis"** (barra, hero, tras la demo de reserva, cierre). Secundario: "Ver un perfil de ejemplo".
+- Sección "Programa piloto" en lugar de precios: qué incluye (todo lo del MVP), qué pedimos a cambio (que lo uses de verdad y nos cuentes qué mejorar) y qué pasa después. **El texto de "qué pasa después" lo tienes que definir tú**: no afirmaré cosas que no sean ciertas (precio de lanzamiento, "gratis para siempre", cupo limitado). Si de verdad habrá un beneficio para pilotos (p. ej. precio preferente, contacto directo contigo), es el mejor argumento de conversión; si el cupo es limitado, decir el número real.
+- Reducir fricción: "5 minutos desde tu celular", "sin tarjeta", "tus clientes no necesitan cuenta". Un solo campo de arranque en el hero (nombre del negocio → se ve su link y su perfil en vivo) y que el botón lleve a `/registro` con ese nombre ya puesto.
+- Acompañamiento humano como diferenciador del piloto: línea directa por WhatsApp contigo (FORMA/01). Eso no lo ofrece ninguna plataforma grande.
+
+### 8.2 Tipografía display
+
+Criterio: cálida (acompaña papel + terracota), con carácter propio, que se pueda alojar localmente con `next/font/local` y que funcione en Workers. **Propuesta: Fraunces** (variable, con eje "soft" para suavizar), usada solo en titulares y cifras grandes, con una palabra en cursiva como acento. Alternativas a comparar en una hoja de pruebas antes de decidir: Bricolage Grotesque (más moderna) e Instrument Serif (más editorial, pero ya muy vista). Se decide mirándolas con el copy real, no en abstracto.
+
+### 8.3 Salud
+
+Recomendación: **omitirla**, no poner "próximamente". Razones: (a) están apagadas por revisión legal pendiente (`HEALTH_CATEGORIES_ENABLED`), y anunciarlas en una página pública adelanta algo que aún no se puede cumplir; (b) un "próximamente" invita a registrarse a quienes hoy no podrán usarlo; (c) agregarlas después es trivial. La franja "Para quién" usa barberías, uñas, estilistas, spa, pestañas y cierra con "y cualquier negocio que trabaje con citas". Cuando se activen, se suman con su copy revisado por legal.
+
+### 8.4 Negocio ficticio
+
+Se inventa uno, y se rotulará discretamente como **"Ejemplo"** (en la demo y en el perfil de muestra) para no hacerlo pasar por un cliente real. Nada de reseñas, cifras de uso ni logos inventados.
+
+### 8.5 Qué pasa en `/`
+
+La PWA ya abre en `/app` (`start_url` del manifest), así que quien la instaló **no** pasa por la landing. Por eso `/` puede ser la landing para todos; con sesión, el botón de la barra y del hero cambia a **"Ir a mi panel"**. Esto también ayuda al SEO y a compartir el link. La decisión se toma en el servidor (`getSession()` ya existe) para que no haya parpadeo.
+
+### Pendientes para la siguiente ronda
+
+1. Texto de "qué pasa después del piloto" y si hay cupo limitado (§8.1).
+2. Confirmar la tipografía display viendo una hoja de pruebas (§8.2).
+3. Nombre y giro del negocio ficticio (propongo barbería: es el caso más reconocible y fotografiable).
+4. Los enlaces legales del pie (`/terminos`, `/privacidad`) están detrás de `LEGAL_PUBLISHED`: la landing no debe salir a producción antes de que el legal esté publicado, o el pie debe omitirlos mientras tanto.
 
 ---
 
