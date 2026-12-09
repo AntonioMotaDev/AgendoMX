@@ -169,7 +169,7 @@ Se inventa uno, y se rotulará discretamente como **"Ejemplo"** (en la demo y en
 
 ### 8.5 Qué pasa en `/`
 
-La PWA ya abre en `/app` (`start_url` del manifest), así que quien la instaló **no** pasa por la landing. Por eso `/` puede ser la landing para todos; con sesión, el botón de la barra y del hero cambia a **"Ir a mi panel"**. Esto también ayuda al SEO y a compartir el link. La decisión se toma en el servidor (`getSession()` ya existe) para que no haya parpadeo.
+La PWA ya abre en `/app` (`start_url` del manifest), así que quien la instaló **no** pasa por la landing. Por eso `/` puede ser la landing para todos; con sesión, el botón de la barra y del hero cambia a **"Ir a mi panel"**. Esto también ayuda al SEO y a compartir el link. El botón se resuelve en una isla cliente mínima (la página queda estática; decidirlo en el servidor volvería dinámica la ruta más visitada). Ver `LANDING_PLAN.md`.
 
 ### Pendientes para la siguiente ronda
 
