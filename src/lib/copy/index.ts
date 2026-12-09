@@ -1,3 +1,4 @@
+import { landingCopy } from "./landing";
 import { onboardingCopy } from "./onboarding";
 import { panelCopy } from "./panel";
 import { publicCopy } from "./public";
@@ -15,6 +16,7 @@ export const copy = {
     byline: "AgendoMX de FORMA/01",
   },
   tagline: "Tu negocio. Tu tiempo. En orden.",
+  landing: landingCopy,
   onboarding: onboardingCopy,
   panel: panelCopy,
   public: publicCopy,

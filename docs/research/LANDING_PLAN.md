@@ -17,6 +17,24 @@ H1 = "Tu negocio. Tu tiempo. En orden." · Gratis durante el piloto con **precio
 - Antes de cerrar cada etapa: `pnpm lint && pnpm typecheck && pnpm test`. Commits pequeños (Conventional Commits). No se abre PR si no lo pides.
 - La demo de reserva **nunca** toca la base de datos ni crea citas.
 
+## Estado
+
+| Etapa | Estado |
+|---|---|
+| E0 Fundaciones | **Hecha** (9 dic 2026) |
+| E1 Esqueleto estático con copy real | **Hecha**, pendiente de tu revisión de copy y jerarquía |
+| E2–E7 | Pendientes |
+
+Notas de lo construido en E0/E1 (desviaciones y detalles respecto al plan):
+- Fraunces se aloja en el repo (`src/components/landing/fonts/`, licencia OFL incluida), subconjunto latino con eje `opsz`. La cursiva es una familia aparte y sin precarga, porque solo sirve a la palabra de acento.
+- `/` vive en `src/app/(landing)/` (su propio árbol); `(marketing)` queda para los textos legales. Se eliminó `src/app/page.tsx`.
+- **`/` es `force-dynamic`, no estática**: el pie muestra los enlaces legales según `LEGAL_PUBLISHED`, una variable de runtime, y una página prerenderizada la congelaría en el build. La página no consulta datos, así que el costo es bajo; se mide en E6 (alternativa: isla cliente para esos dos enlaces).
+- El botón "Ir a mi panel" sí es una isla cliente (`session-switch.tsx`): no hay consulta a la base de datos por visita.
+- `reveal` por scroll y la luz del puntero (`--mx/--my`) están definidos en `landing.css` pero **aún no se usan**; la primera animación real llega en E2.
+- Los textos viven en `src/lib/copy/landing.ts`; `landing.test.ts` impide mencionar categorías de salud o prometer lo que el producto no hace, y bloquea el lanzamiento (`LANDING_LAUNCH=1`) mientras el precio preferente no esté definido.
+- Los E2E de la landing se escriben en E6 (los existentes no tocan `/`).
+- En desarrollo local, `/api/auth/get-session` responde 500 si falta `BETTER_AUTH_SECRET`; la página no se rompe (muestra la versión de visitante).
+
 ## Etapas
 
 ### E0 · Fundaciones (S)
