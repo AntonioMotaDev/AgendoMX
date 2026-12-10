@@ -36,10 +36,12 @@ export function ShareCardSection({ data, slug, shareText }: { data: ShareCardDat
     if (!el) return;
     renderShareCard(data, readPalette(el), {
       services: c.services,
+      service: c.service,
       more: c.more,
       ctaTitle: c.ctaTitle,
       ctaHint: c.ctaHint,
       footer: c.footer,
+      brand: c.brand,
     })
       .then((blob) => {
         if (cancelled) return;
