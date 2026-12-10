@@ -7,8 +7,32 @@
 
 import type { BusinessTheme } from "@/lib/themes";
 
+/** Every format is drawn 1080 units wide; `scale` turns units into output pixels. */
 export const CARD_W = 1080;
+/** Height of the story format, the default. */
 export const CARD_H = 1920;
+
+export const CARD_FORMATS = ["story", "portrait", "square", "poster", "qr"] as const;
+export type CardFormat = (typeof CARD_FORMATS)[number];
+
+export const FORMAT_SPECS: Record<CardFormat, { height: number; scale: number }> = {
+  // WhatsApp status and stories, 9:16.
+  story: { height: CARD_H, scale: 1 },
+  // Instagram and Facebook feed, 4:5.
+  portrait: { height: 1350, scale: 1 },
+  // Square post, 1:1.
+  square: { height: 1080, scale: 1 },
+  // A counter poster on US Letter ("carta", 8.5 × 11 in) at 200 dpi: 1700 × 2200 px.
+  poster: { height: (CARD_W * 11) / 8.5, scale: 1700 / CARD_W },
+  // The bare QR and link on white, for the owner's own flyers and ads.
+  qr: { height: 1200, scale: 1.5 },
+};
+
+/** Output size in pixels of a format. */
+export function formatPixels(format: CardFormat): { width: number; height: number } {
+  const { height, scale } = FORMAT_SPECS[format];
+  return { width: Math.round(CARD_W * scale), height: Math.round(height * scale) };
+}
 
 export interface ShareCardService {
   name: string;
@@ -247,6 +271,8 @@ export interface CardLayoutInput {
   available: number;
   /** Lines the tagline needs at most (0 = no tagline). */
   taglineLines: number;
+  /** Fewest tagline lines to keep while making room for services (default 1; 0 lets it go). */
+  minTaglineLines?: number;
   /** Height of one tagline line, and the gap above the tagline. */
   taglineLine: number;
   taglineGap: number;
@@ -269,15 +295,18 @@ export interface CardLayoutPlan {
 
 /**
  * Who gets the vertical space. Every service up to `maxRows` comes first; to make room the
- * tagline gives up its second line (never the first: the business's own words are part of
- * its identity). Whatever is left becomes `extra`, so few services mean a bigger cover
- * instead of empty gaps.
+ * tagline gives up lines down to `minTaglineLines` (by default it keeps one: the business's
+ * own words are part of its identity). If services still do not all fit, the option that
+ * shows the most of them wins, keeping more tagline on a tie. Whatever is left becomes
+ * `extra`, so few services mean a bigger cover instead of empty gaps.
  */
 export function planCardLayout(input: CardLayoutInput): CardLayoutPlan {
   const maxRows = input.maxRows ?? 4;
   const want = Math.min(input.services, maxRows);
-  const options = input.taglineLines >= 2 ? [2, 1] : [input.taglineLines];
-  let plan: CardLayoutPlan | null = null;
+  const keep = Math.min(input.taglineLines, input.minTaglineLines ?? 1);
+  const options: number[] = [];
+  for (let lines = input.taglineLines; lines >= keep; lines--) options.push(lines);
+  let best: CardLayoutPlan | null = null;
   for (const lines of options) {
     const room = input.available - (lines > 0 ? input.taglineGap + lines * input.taglineLine : 0);
     if (input.services === 1 && room >= input.featured) {
@@ -285,8 +314,9 @@ export function planCardLayout(input: CardLayoutInput): CardLayoutPlan {
     }
     const list = input.services === 1 ? { rows: 0, more: 0 } : planServiceList(input.services, room, input.list, maxRows);
     const servicesHeight = list.rows > 0 ? input.list.chrome + list.rows * input.list.row + (list.more ? input.list.more : 0) : 0;
-    plan = { taglineLines: lines, featured: false, list, servicesHeight, extra: Math.max(0, room - servicesHeight) };
+    const plan = { taglineLines: lines, featured: false, list, servicesHeight, extra: Math.max(0, room - servicesHeight) };
     if (list.rows === want) return plan;
+    if (!best || list.rows > best.list.rows) best = plan;
   }
-  return plan!;
+  return best!;
 }

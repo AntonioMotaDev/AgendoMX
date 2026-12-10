@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayLink, ellipsize, fitLink, fitText, initialsOf, planCardLayout, planServiceList, summarizeHours, taglineOf, withAlpha, wrapText, type Measure } from "./share-card";
+import { CARD_FORMATS, displayLink, formatPixels, ellipsize, fitLink, fitText, initialsOf, planCardLayout, planServiceList, summarizeHours, taglineOf, withAlpha, wrapText, type Measure } from "./share-card";
 
 // Every character is half the font size wide: easy numbers to reason about.
 const measure: Measure = (text, size) => Array.from(text).length * size * 0.5;
@@ -157,7 +157,34 @@ describe("planCardLayout", () => {
     expect(plan.taglineLines).toBe(1);
     expect(plan.list).toEqual({ rows: 2, more: 6 });
   });
+  it("can let the tagline go entirely when allowed", () => {
+    // 3 rows need 350: only without the tagline (one line = 70).
+    const plan = planCardLayout({ ...base, available: 380, taglineLines: 1, minTaglineLines: 0, services: 3 });
+    expect(plan).toMatchObject({ taglineLines: 0, list: { rows: 3, more: 0 } });
+    expect(planCardLayout({ ...base, available: 380, taglineLines: 1, services: 3 }).taglineLines).toBe(1);
+  });
+  it("keeps the option that shows the most services", () => {
+    // 6 services, max 4: 1 tagline line → 2 rows + more; none → 3 rows + more. Neither shows 4.
+    const plan = planCardLayout({ ...base, available: 420, taglineLines: 1, minTaglineLines: 0, services: 6 });
+    expect(plan).toMatchObject({ taglineLines: 0, list: { rows: 3, more: 3 } });
+  });
   it("hands everything to the cover when there is nothing to list", () => {
     expect(planCardLayout({ ...base, available: 500, taglineLines: 0, services: 0 })).toMatchObject({ servicesHeight: 0, extra: 500 });
+  });
+});
+
+describe("formatPixels", () => {
+  it("gives each format its output size", () => {
+    expect(formatPixels("story")).toEqual({ width: 1080, height: 1920 });
+    expect(formatPixels("portrait")).toEqual({ width: 1080, height: 1350 });
+    expect(formatPixels("square")).toEqual({ width: 1080, height: 1080 });
+    expect(formatPixels("poster")).toEqual({ width: 1700, height: 2200 });
+    expect(formatPixels("qr")).toEqual({ width: 1620, height: 1800 });
+  });
+  it("never goes past what a phone canvas can hold", () => {
+    for (const f of CARD_FORMATS) {
+      const { width, height } = formatPixels(f);
+      expect(width * height).toBeLessThanOrEqual(16_777_216);
+    }
   });
 });

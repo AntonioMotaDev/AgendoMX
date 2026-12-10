@@ -210,27 +210,34 @@ test.describe("owner panel", () => {
     }
   });
 
-  test("the share card is drawn in the browser and downloads as a 1080×1920 PNG", async ({ page }) => {
+  test("the share kit draws each format in the browser and downloads it at its size", async ({ page }) => {
     await signIn(page);
     await page.goto("/app/perfil/link");
-    const preview = page.getByRole("img", { name: `Vista previa de la tarjeta de ${OWNER_A.business}` });
-    await expect(preview).toBeVisible({ timeout: 15_000 });
+    const preview = (format: string) => page.getByRole("img", { name: `Vista previa (${format}) de ${OWNER_A.business}` });
+    await expect(preview("Historia")).toBeVisible({ timeout: 15_000 });
     await noHorizontalScroll(page);
 
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar imagen" }).click()]);
-    expect(download.suggestedFilename()).toBe(`tarjeta-${OWNER_A.slug}.png`);
-    const bytes = await (await download.createReadStream()).toArray();
-    const png = Buffer.concat(bytes);
-    // PNG signature, then the IHDR chunk: width and height as big-endian 32-bit integers.
-    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
-    expect(png.readUInt32BE(16)).toBe(1080);
-    expect(png.readUInt32BE(20)).toBe(1920);
+    const downloadPng = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar imagen" }).click()]);
+      const png = Buffer.concat(await (await download.createReadStream()).toArray());
+      // PNG signature, then the IHDR chunk: width and height as big-endian 32-bit integers.
+      expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+      return { name: download.suggestedFilename(), width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+    };
+    expect(await downloadPng()).toEqual({ name: `historia-${OWNER_A.slug}.png`, width: 1080, height: 1920 });
+
+    // The poster is drawn larger, for printing on letter paper.
+    await page.getByRole("radio", { name: "Cartel" }).click();
+    await expect(page.getByRole("radio", { name: "Cartel" })).toHaveAttribute("aria-checked", "true");
+    await expect(preview("Cartel")).toBeVisible({ timeout: 15_000 });
+    await noHorizontalScroll(page);
+    expect(await downloadPng()).toEqual({ name: `cartel-${OWNER_A.slug}.png`, width: 1700, height: 2200 });
   });
 
   test("the last onboarding step offers the share card too", async ({ page }) => {
     await signIn(page);
     await page.goto("/app/onboarding?paso=4");
-    await expect(page.getByRole("img", { name: `Vista previa de la tarjeta de ${OWNER_A.business}` })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("img", { name: `Vista previa (Historia) de ${OWNER_A.business}` })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Descargar imagen" })).toBeEnabled();
     await noHorizontalScroll(page);
   });
