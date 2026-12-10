@@ -1,6 +1,7 @@
 import { encode } from "uqr";
 import { COVER_ART_H, COVER_ART_W, coverBars } from "@/components/public/cover-art";
 import { CARD_H, CARD_W, ellipsize, fitLink, fitText, planCardLayout, withAlpha, type Measure, type ShareCardData } from "@/lib/share-card";
+import { CARD_STYLES, type CardStyle, type CoverEdge } from "./styles";
 
 /** Theme colors, read from the `--t-*` tokens so the card always matches globals.css. */
 export interface CardPalette {
@@ -48,7 +49,9 @@ const LOGO_RING = 10;
 /** The logo's center sits this far above the bottom of the cover, inside the fade. */
 const LOGO_LIFT = 52;
 const NAME_SIZES = [96, 84, 72, 60] as const;
-const RULE = { gap: 30, w: 88, h: 8 } as const;
+const RULE_GAP = 22;
+/** Height every rule style takes, so the layout does not depend on the theme. */
+const RULE_H = 16;
 const SUBTITLE = { gap: 26, size: 36, h: 46 } as const;
 const TAGLINE = { gap: 26, size: 40, line: 52 } as const;
 const HOURS = { gap: 22, size: 31, line: 42, icon: 30 } as const;
@@ -75,7 +78,65 @@ function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x:
   ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
 }
 
-function drawCover(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, cover: HTMLImageElement | null, h: number) {
+/** Rises of the shaped edges, measured from the cover's lowest point (`h`). */
+const ARCH_RISE = 120;
+const WAVE_RISE = 90;
+const SLANT_RISE = 150;
+
+/** The area the cover fills, with its themed bottom edge; `h` is its lowest point. */
+function coverShape(edge: CoverEdge, h: number): Path2D {
+  const path = new Path2D();
+  path.moveTo(0, 0);
+  path.lineTo(CARD_W, 0);
+  switch (edge) {
+    case "arch":
+      path.lineTo(CARD_W, h - ARCH_RISE);
+      path.quadraticCurveTo(CARD_W / 2, h + ARCH_RISE, 0, h - ARCH_RISE);
+      break;
+    case "wave":
+      path.lineTo(CARD_W, h - WAVE_RISE);
+      path.bezierCurveTo(CARD_W * 0.68, h + 50, CARD_W * 0.36, h - 150, 0, h - 24);
+      break;
+    case "slant":
+      path.lineTo(CARD_W, h - SLANT_RISE);
+      path.lineTo(0, h);
+      break;
+    default:
+      path.lineTo(CARD_W, h);
+      path.lineTo(0, h);
+  }
+  path.closePath();
+  return path;
+}
+
+function drawCover(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, cover: HTMLImageElement | null, h: number, edge: CoverEdge) {
+  ctx.save();
+  ctx.clip(coverShape(edge, h));
+  drawCoverFill(ctx, data, p, cover, h);
+  ctx.restore();
+  if (edge === "fade") {
+    // Fade the bottom of the cover into the page, so photo and card read as one piece.
+    const from = Math.round(h * 0.42);
+    const fade = ctx.createLinearGradient(0, from, 0, h);
+    fade.addColorStop(0, withAlpha(p.bg, 0));
+    fade.addColorStop(0.55, withAlpha(p.bg, 0.72));
+    fade.addColorStop(1, withAlpha(p.bg, 1));
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, from, CARD_W, h - from + 1);
+  } else if (edge === "line") {
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(0, h - 6, CARD_W, 6);
+  } else if (edge === "slant") {
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(-10, h + 2);
+    ctx.lineTo(CARD_W + 10, h - SLANT_RISE - 2);
+    ctx.stroke();
+  }
+}
+
+function drawCoverFill(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, cover: HTMLImageElement | null, h: number) {
   if (cover) drawImageCover(ctx, cover, 0, 0, CARD_W, h);
   else {
     // The profile's "time blocks" pattern at its own scale, repeated (every other copy
@@ -105,31 +166,28 @@ function drawCover(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPa
     }
     ctx.restore();
   }
-  // Fade the bottom of the cover into the page, so photo and card read as one piece.
-  const from = Math.round(h * 0.42);
-  const fade = ctx.createLinearGradient(0, from, 0, h);
-  fade.addColorStop(0, withAlpha(p.bg, 0));
-  fade.addColorStop(0.55, withAlpha(p.bg, 0.72));
-  fade.addColorStop(1, withAlpha(p.bg, 1));
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, from, CARD_W, h - from + 1);
 }
 
-function drawLogo(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, logo: HTMLImageElement | null, cy: number, font: (w: number, s: number) => string) {
-  const cx = CARD_W / 2;
+/** Square of side `2 * r` centered on (cx, cy), with corners `radius` × its side (0.5 = circle). */
+function logoShape(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, radius: number) {
+  ctx.beginPath();
+  ctx.roundRect(cx - r, cy - r, r * 2, r * 2, Math.min(r, r * 2 * radius));
+}
+
+function drawLogo(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, logo: HTMLImageElement | null, cx: number, cy: number, radius: number, font: (w: number, s: number) => string) {
   const r = LOGO_D / 2;
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
   ctx.shadowBlur = 48;
   ctx.shadowOffsetY = 14;
   ctx.fillStyle = p.bg;
+  // The ring keeps the logo's shape, with corners grown by the ring's width.
   ctx.beginPath();
-  ctx.arc(cx, cy, r + LOGO_RING, 0, Math.PI * 2);
+  ctx.roundRect(cx - r - LOGO_RING, cy - r - LOGO_RING, (r + LOGO_RING) * 2, (r + LOGO_RING) * 2, Math.min(r + LOGO_RING, r * 2 * radius + LOGO_RING));
   ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  logoShape(ctx, cx, cy, r, radius);
   ctx.clip();
   if (logo) {
     ctx.fillStyle = "#ffffff"; // transparent PNG logos sit on white, as on the profile.
@@ -147,11 +205,11 @@ function drawLogo(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPal
   ctx.restore();
 }
 
-function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number, size: number) {
+function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number, size: number, radius: number) {
   // Dark on white with a quiet zone, whatever the theme: it has to scan from a screen.
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.roundRect(x, y, size, size, 28);
+  ctx.roundRect(x, y, size, size, radius);
   ctx.fill();
   const quiet = 24;
   const { data } = encode(url, { ecc: "M", border: 0 });
@@ -183,7 +241,7 @@ function drawClock(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: 
 }
 
 /** Section label: a short accent bar and spaced capitals. Returns the label's width. */
-function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, align: "left" | "center", p: CardPalette, font: (w: number, s: number) => string) {
+function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, align: CanvasTextAlign, p: CardPalette, font: (w: number, s: number) => string) {
   const label = text.toLocaleUpperCase("es-MX");
   ctx.font = font(800, 26);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
@@ -203,7 +261,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: nu
 }
 
 /** Draws the whole card. Fonts and images must already be loaded. */
-export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, labels: CardLabels, assets: CardAssets, family: string) {
+export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData, p: CardPalette, labels: CardLabels, assets: CardAssets, family: string, style: CardStyle = CARD_STYLES[data.theme]) {
   const font = (weight: number, size: number) => `${weight} ${size}px ${family}`;
   const measureAt =
     (weight: number): Measure =>
@@ -214,10 +272,12 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
 
   // Measure the header first: its height decides how much room the rest gets.
   const name = fitText(data.name, INNER, NAME_SIZES, measureAt(800), 2);
-  const tagline = data.tagline ? fitText(data.tagline, INNER - 40, [TAGLINE.size], measureAt(500), 2) : null;
+  const centered = style.align === "center";
+  const taglineW = centered ? INNER - 40 : INNER;
+  const tagline = data.tagline ? fitText(data.tagline, taglineW, [TAGLINE.size], measureAt(500), 2) : null;
   const hours = data.hours.slice(0, 2);
   const headerFixed =
-    LOGO_D / 2 + LOGO_RING - LOGO_LIFT + 40 + name.lines.length * nameLine(name.size) + RULE.gap + RULE.h + (data.subtitle ? SUBTITLE.gap + SUBTITLE.h : 0) + (hours.length ? HOURS.gap + hours.length * HOURS.line : 0);
+    LOGO_D / 2 + LOGO_RING - LOGO_LIFT + 40 + name.lines.length * nameLine(name.size) + RULE_GAP + RULE_H + (data.subtitle ? SUBTITLE.gap + SUBTITLE.h : 0) + (hours.length ? HOURS.gap + hours.length * HOURS.line : 0);
   const ctaTop = CTA_BOTTOM - CTA_H;
   const plan = planCardLayout({
     available: ctaTop - GAP_MIN * 2 - COVER_MIN - headerFixed,
@@ -237,43 +297,55 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
 
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
-  drawCover(ctx, data, p, assets.cover, coverH);
+  drawCover(ctx, data, p, assets.cover, coverH, style.edge);
   const logoY = coverH - LOGO_LIFT;
-  drawLogo(ctx, data, p, assets.logo, logoY, font);
+  drawLogo(ctx, data, p, assets.logo, centered ? CARD_W / 2 : PAD + LOGO_RING + LOGO_D / 2, logoY, style.logoRadius, font);
 
-  // Name, accent rule and subtitle, centered under the logo.
+  // Name, accent rule and subtitle under the logo, centered or flush left as the theme says.
   const cx = CARD_W / 2;
-  ctx.textAlign = "center";
+  const ax = centered ? cx : PAD;
+  const align: CanvasTextAlign = centered ? "center" : "left";
+  ctx.textAlign = align;
   ctx.textBaseline = "top";
   let y = logoY + LOGO_D / 2 + LOGO_RING + 40;
   ctx.fillStyle = p.text;
   ctx.font = font(800, name.size);
   for (const line of name.lines) {
-    ctx.fillText(line, cx, y);
+    ctx.fillText(line, ax, y);
     y += nameLine(name.size);
   }
-  y += RULE.gap;
+  y += RULE_GAP;
   ctx.fillStyle = p.accent;
   ctx.beginPath();
-  ctx.roundRect(cx - RULE.w / 2, y, RULE.w, RULE.h, RULE.h / 2);
+  if (style.rule.kind === "dots") {
+    const step = 26;
+    const x0 = centered ? cx - step : PAD + 7;
+    for (let i = 0; i < 3; i++) {
+      ctx.moveTo(x0 + i * step + 7, y + RULE_H / 2);
+      ctx.arc(x0 + i * step, y + RULE_H / 2, 7, 0, Math.PI * 2);
+    }
+  } else {
+    const { w, h } = style.rule;
+    ctx.roundRect(centered ? cx - w / 2 : PAD, y + (RULE_H - h) / 2, w, h, Math.min(h / 2, 4));
+  }
   ctx.fill();
-  y += RULE.h;
+  y += RULE_H;
   if (data.subtitle) {
     y += SUBTITLE.gap;
-    ctx.textAlign = "center";
+    ctx.textAlign = align;
     ctx.fillStyle = p.muted;
     ctx.font = font(600, SUBTITLE.size);
-    ctx.fillText(ellipsize(data.subtitle, INNER, SUBTITLE.size, measureAt(600)), cx, y);
+    ctx.fillText(ellipsize(data.subtitle, INNER, SUBTITLE.size, measureAt(600)), ax, y);
     y += SUBTITLE.h;
   }
   if (tagline && plan.taglineLines > 0) {
     y += TAGLINE.gap;
-    const lines = plan.taglineLines < tagline.lines.length ? fitText(data.tagline!, INNER - 40, [TAGLINE.size], measureAt(500), plan.taglineLines).lines : tagline.lines;
-    ctx.textAlign = "center";
+    const lines = plan.taglineLines < tagline.lines.length ? fitText(data.tagline!, taglineW, [TAGLINE.size], measureAt(500), plan.taglineLines).lines : tagline.lines;
+    ctx.textAlign = align;
     ctx.fillStyle = p.text;
     ctx.font = font(500, TAGLINE.size);
     for (const line of lines) {
-      ctx.fillText(line, cx, y);
+      ctx.fillText(line, ax, y);
       y += TAGLINE.line;
     }
   }
@@ -283,7 +355,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
       const iconW = i === 0 ? HOURS.icon + 14 : 0;
       const text = ellipsize(raw, INNER - HOURS.icon - 14, HOURS.size, measureAt(600));
       const w = measureAt(600)(text, HOURS.size) + iconW;
-      const x0 = cx - w / 2;
+      // Flush left, the second line starts under the first one's text, not under the clock.
+      const x0 = centered ? cx - w / 2 : PAD + (i === 0 ? 0 : HOURS.icon + 14);
       ctx.fillStyle = p.muted;
       ctx.strokeStyle = p.muted;
       if (i === 0) drawClock(ctx, x0 + HOURS.icon / 2, y + HOURS.size / 2 + 2, HOURS.icon);
@@ -300,16 +373,16 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
   const right = PAD + INNER - 8;
   if (plan.featured) {
     const s = data.services[0]!;
-    drawLabel(ctx, labels.service, cx, y, "center", p, font);
+    drawLabel(ctx, labels.service, ax, y, align, p, font);
     y += FEATURED.header + FEATURED.headerGap;
-    ctx.textAlign = "center";
+    ctx.textAlign = align;
     ctx.fillStyle = p.text;
     ctx.font = font(800, FEATURED.name);
-    ctx.fillText(ellipsize(s.name, INNER, FEATURED.name, measureAt(800)), cx, y);
+    ctx.fillText(ellipsize(s.name, INNER, FEATURED.name, measureAt(800)), ax, y);
     y += Math.round(FEATURED.name * 1.12) + FEATURED.gap;
     ctx.fillStyle = p.muted;
     ctx.font = font(600, FEATURED.detail);
-    ctx.fillText(ellipsize([s.detail, s.price].filter(Boolean).join("  ·  "), INNER, FEATURED.detail, measureAt(600)), cx, y);
+    ctx.fillText(ellipsize([s.detail, s.price].filter(Boolean).join("  ·  "), INNER, FEATURED.detail, measureAt(600)), ax, y);
   } else if (plan.list.rows > 0) {
     drawLabel(ctx, labels.services, left, y, "left", p, font);
     let ry = y + LIST.header + LIST.headerGap;
@@ -346,11 +419,11 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
   // Call to action: QR on the left; title, hint and the link in a pill on the right.
   ctx.fillStyle = p.primary;
   ctx.beginPath();
-  ctx.roundRect(PAD, ctaTop, INNER, CTA_H, 48);
+  ctx.roundRect(PAD, ctaTop, INNER, CTA_H, style.ctaRadius);
   ctx.fill();
   const qrInset = 36;
   const qrSize = CTA_H - qrInset * 2;
-  drawQr(ctx, data.url, PAD + qrInset, ctaTop + qrInset, qrSize);
+  drawQr(ctx, data.url, PAD + qrInset, ctaTop + qrInset, qrSize, Math.min(28, Math.max(12, style.ctaRadius - 16)));
 
   const sepX = PAD + qrInset + qrSize + 36;
   ctx.fillStyle = withAlpha(p.onp, 0.28);
@@ -387,7 +460,7 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: ShareCardData
   const pillW = Math.max(...link.lines.map((l) => measureAt(800)(l, link.size))) + pillPad.x * 2;
   ctx.fillStyle = p.onp;
   ctx.beginPath();
-  ctx.roundRect(tx, ty, pillW, pillH, Math.min(pillH / 2, 30));
+  ctx.roundRect(tx, ty, pillW, pillH, Math.min(pillH / 2, 30, style.ctaRadius));
   ctx.fill();
   ctx.fillStyle = p.primary;
   ctx.font = font(800, link.size);
