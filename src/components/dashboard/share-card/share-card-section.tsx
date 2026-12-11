@@ -3,8 +3,9 @@
 import { Download, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { copy } from "@/lib/copy";
-import { CARD_H, CARD_W, type ShareCardData } from "@/lib/share-card";
+import { CARD_FORMATS, formatPixels, type CardFormat, type ShareCardData } from "@/lib/share-card";
 import { readPalette, renderShareCard } from "./render";
 
 const c = copy.panel.profile.link.card;
@@ -20,31 +21,44 @@ function canShareFile(file: File): boolean {
 }
 
 /**
- * The share card, drawn in the owner's browser (no server CPU, nothing stored). The image is
+ * The share kit: one image per format (story, portrait, square, poster, bare QR), drawn in the owner's browser (no server CPU, nothing stored). The image is
  * ready before any button is pressed: iPhone only opens the share sheet if `navigator.share`
- * runs right after the tap, with no drawing in between.
+ * runs right after the tap, with no drawing in between: picking a format redraws it then.
  */
 export function ShareCardSection({ data, slug, shareText }: { data: ShareCardData; slug: string; shareText: string }) {
   const scope = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [format, setFormat] = useState<CardFormat>("story");
+  const f = c.formats[format];
+  const px = formatPixels(format);
 
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
     const el = scope.current;
     if (!el) return;
-    renderShareCard(data, readPalette(el), {
-      services: c.services,
+    setState({ status: "loading" });
+    renderShareCard(
+      data,
+      readPalette(el),
+      {
+        services: c.services,
+        service: c.service,
+        posterTitle: c.posterTitle,
+        posterHint: c.posterHint,
       more: c.more,
       ctaTitle: c.ctaTitle,
       ctaHint: c.ctaHint,
-      footer: c.footer,
-    })
+        footer: c.footer,
+        brand: c.brand,
+      },
+      format,
+    )
       .then((blob) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
-        const file = new File([blob], `tarjeta-${slug}.png`, { type: "image/png" });
+        const file = new File([blob], `${c.formats[format].file}-${slug}.png`, { type: "image/png" });
         setState({ status: "ready", file, url: objectUrl, canShare: canShareFile(file) });
       })
       .catch(() => {
@@ -54,7 +68,7 @@ export function ShareCardSection({ data, slug, shareText }: { data: ShareCardDat
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [data, slug, attempt]);
+  }, [data, slug, attempt, format]);
 
   function download() {
     if (state.status !== "ready") return;
@@ -82,12 +96,33 @@ export function ShareCardSection({ data, slug, shareText }: { data: ShareCardDat
         {c.title}
       </h2>
       <p className="text-sm text-ink-muted">{c.hint}</p>
-      <div className="w-[216px]" aria-busy={state.status === "loading"}>
+      <div role="radiogroup" aria-label={c.formatLabel} className="flex flex-wrap justify-center gap-2">
+        {CARD_FORMATS.map((id) => (
+          <Chip key={id} selected={format === id} onSelect={() => setFormat(id)}>
+            {c.formats[id].label}
+          </Chip>
+        ))}
+      </div>
+      <p className="text-sm text-ink-muted" aria-live="polite">
+        {f.hint}
+      </p>
+      {/* Same visual height for every format, so switching does not make the page jump. */}
+      <div className="flex h-[384px] items-center justify-center" aria-busy={state.status === "loading"}>
         {state.status === "ready" ? (
           // eslint-disable-next-line @next/next/no-img-element -- local object URL drawn in the browser
-          <img src={state.url} alt={c.previewAlt(data.name)} width={CARD_W} height={CARD_H} className="h-auto w-full rounded-xl border border-line shadow-sm" />
+          <img
+            src={state.url}
+            alt={c.previewAlt(data.name, f.label)}
+            width={px.width}
+            height={px.height}
+            style={{ aspectRatio: `${px.width} / ${px.height}` }}
+            className="h-auto max-h-full w-auto max-w-[min(100%,384px)] rounded-xl border border-line shadow-sm"
+          />
         ) : (
-          <div className="flex aspect-[9/16] w-full items-center justify-center rounded-xl border border-line bg-paper p-4 text-sm text-ink-muted">
+          <div
+            style={{ aspectRatio: `${px.width} / ${px.height}` }}
+            className="flex h-full max-w-full items-center justify-center rounded-xl border border-line bg-paper p-4 text-sm text-ink-muted"
+          >
             {state.status === "loading" ? (
               <span className="animate-pulse">{c.loading}</span>
             ) : (
@@ -99,10 +134,7 @@ export function ShareCardSection({ data, slug, shareText }: { data: ShareCardDat
       {state.status === "error" ? (
         <Button
           variant="secondary"
-          onClick={() => {
-            setState({ status: "loading" });
-            setAttempt((n) => n + 1);
-          }}
+          onClick={() => setAttempt((n) => n + 1)}
         >
           {c.retry}
         </Button>
